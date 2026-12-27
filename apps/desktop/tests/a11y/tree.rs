@@ -165,12 +165,16 @@ impl<'a> Node<'a> {
             .find(|node| node.role() == role && node.label() == label)
     }
 
+    #[track_caller]
     pub fn find(&self, role: Role, label: &str) -> Node<'a> {
+        let caller = std::panic::Location::caller();
         self.try_find(role, label).unwrap_or_else(|| {
             panic!(
-                "no {role:?} named {label:?} under {:?} {:?}:\n{}",
+                "no {role:?} named {label:?} under {:?} {:?} at {}:{}:\n{}",
                 self.role(),
                 self.label(),
+                caller.file(),
+                caller.line(),
                 self.outline()
             )
         })

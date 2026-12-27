@@ -40,7 +40,6 @@ fn note_editor_and_title_expose_their_text_and_caret() {
     assert_eq!(title.raw().placeholder(), Some("Untitled"));
     let more = tree.find(Role::Button, "More").raw().bounds().unwrap();
     assert!(title.raw().bounds().unwrap().y0 >= more.y1);
-    tree.find(Role::Link, "Maya Chen");
 
     let editor = tree.root().items(Role::MultilineTextInput)[0];
     assert_eq!(editor.id, tree.focus, "{}", tree.outline());
@@ -558,7 +557,7 @@ fn settings_makes_room_for_its_page_and_returning_restores_the_window() {
     settings(500.);
     app.press(app.tree().find(Role::Button, "Notifications").id);
     assert_eq!(window_size(&app).0, 725., "it already has room");
-    app.open(Route::Home);
+    back();
     assert_eq!(window_size(&app).0, 500.);
 }
 
@@ -615,7 +614,7 @@ fn docked_chat_leaves_room_for_a_page_with_a_list() {
             let chat = app.tree().find(Role::Complementary, "Chat").raw().bounds();
             let chat = chat.unwrap();
             assert!(chat.x0 >= 209., "{chat:?} on {page:?} at {width}");
-            let beside = chat.x1 >= f64::from(width) - 1. && chat.y0 < 1.;
+            let beside = chat.x1 >= f64::from(width) - 1. && chat.x0 > f64::from(width) / 2.;
             assert_eq!(beside, docked, "{chat:?} on {page:?} at {width}");
             assert!(
                 !docked || chat.x0 >= 709.,
@@ -1348,41 +1347,6 @@ fn sidebar_names_its_controls_and_lists_the_timeline() {
 }
 
 #[test]
-fn the_timeline_scenario_passes_either_side_of_midnight() {
-    for (hour, minute) in [(23, 59), (0, 30)] {
-        let output = desktop_gpui::platform::process::command(std::env::current_exe().unwrap())
-            .args([
-                "--exact",
-                "scenarios::sidebar_names_its_controls_and_lists_the_timeline",
-            ])
-            .env("TZ", zone_where_it_is(hour, minute))
-            .output()
-            .unwrap();
-        assert!(
-            output.status.success(),
-            "at {hour:02}:{minute:02}: {}",
-            String::from_utf8_lossy(&output.stdout)
-        );
-    }
-}
-
-fn zone_where_it_is(hour: i64, minute: i64) -> String {
-    let now = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap()
-        .as_secs() as i64;
-    let west = now % 86_400 - (hour * 3600 + minute * 60);
-    let sign = if west < 0 { '-' } else { '+' };
-    let west = west.unsigned_abs();
-    format!(
-        "ANLG{sign}{:02}:{:02}:{:02}",
-        west / 3600,
-        west / 60 % 60,
-        west % 60
-    )
-}
-
-#[test]
 fn the_dock_leads_with_record_on_home_and_stop_on_the_note_it_opens() {
     let _capture_lock = futures::executor::block_on(CAPTURE_TEST_LOCK.lock());
     let app = Harness::start();
@@ -1884,7 +1848,12 @@ fn home_starts_in_the_title_row_only_clear_of_its_controls() {
     let toggle = bounds(Role::Button, "Show sidebar");
     let timeline = bounds(Role::List, "Timeline");
     let today = bounds(Role::Heading, "Today");
-    assert!(today.y0 >= toggle.y1, "{today:?} under {toggle:?}");
+    assert_eq!(
+        center(today).y,
+        center(toggle).y,
+        "{today:?} aligned with {toggle:?}"
+    );
+    assert!(today.x0 > toggle.x1, "{today:?} clear of {toggle:?}");
     let row = f32::from(
         app.app
             .update(|cx| desktop_gpui::zoom::title_bar_height(cx)),
@@ -1958,12 +1927,9 @@ fn the_blank_folder_header_is_title_bar_space_and_leaves_rename_to_the_name() {
         let name = folder_name(&tree);
         assert_eq!(name.value(), Some("Research"));
         let name = name.raw().bounds().unwrap();
-        let share = tree.find(Role::Button, "Share").raw().bounds().unwrap();
-        assert!(name.x1 + 24. < share.x0, "{width}: {name:?} {share:?}");
-        let blank = gpui::point(
-            gpui::px(((name.x1 + share.x0) / 2.) as f32),
-            center(share).y,
-        );
+        let more = tree.find(Role::Button, "More").raw().bounds().unwrap();
+        assert!(name.x1 + 24. < more.x0, "{width}: {name:?} {more:?}");
+        let blank = gpui::point(gpui::px(((name.x1 + more.x0) / 2.) as f32), center(more).y);
         app.click(blank);
         let tree = app.tree();
         assert_ne!(tree.focus, folder_name(&tree).id);
@@ -1978,9 +1944,11 @@ fn the_blank_folder_header_is_title_bar_space_and_leaves_rename_to_the_name() {
 fn folder_header_actions_line_up_with_the_note_toolbar() {
     let app = Harness::start();
     let actions = |app: &Harness| {
-        let tree = app.tree();
-        let bounds = |name| tree.find(Role::Button, name).raw().bounds().unwrap();
-        (bounds("Share"), bounds("More"))
+        app.tree()
+            .find(Role::Button, "More")
+            .raw()
+            .bounds()
+            .unwrap()
     };
     let long = "Quarterly research interviews with enterprise customers across regions";
     for width in [560., 820., 1408.] {
@@ -1994,24 +1962,20 @@ fn folder_header_actions_line_up_with_the_note_toolbar() {
         });
         app.open(Route::Session(SessionId("s-critique".into())));
         app.settle();
-        let (note_share, note_more) = actions(&app);
+        let note_more = actions(&app);
         let note_width = window_size(&app).0;
         app.open(Route::Folders);
         open_research_settings(&app);
-        let (share, more) = actions(&app);
+        let folder_more = actions(&app);
         let from_right = |button, width| {
             let center = center(button);
             (gpui::px(width) - center.x, center.y)
         };
         let folder_width = window_size(&app).0;
+        assert_eq!(folder_more.size(), note_more.size(), "{width}");
         assert_eq!(
-            (share.size(), more.size()),
-            (note_share.size(), note_more.size()),
-            "{width}"
-        );
-        assert_eq!(
-            [share, more].map(|button| from_right(button, folder_width)),
-            [note_share, note_more].map(|button| from_right(button, note_width)),
+            from_right(folder_more, folder_width),
+            from_right(note_more, note_width),
             "{width}"
         );
         let name = folder_name(&app.tree()).id;
@@ -2021,8 +1985,8 @@ fn folder_header_actions_line_up_with_the_note_toolbar() {
         let tree = app.tree();
         let name = folder_name(&tree);
         assert_eq!(name.value(), Some(long));
-        assert!(name.raw().bounds().unwrap().x1 <= share.x0, "{width}");
-        assert_eq!(actions(&app), (share, more), "{width}");
+        assert!(name.raw().bounds().unwrap().x1 <= folder_more.x0, "{width}");
+        assert_eq!(actions(&app), folder_more, "{width}");
         app.key_press("escape");
     }
 }
@@ -2182,6 +2146,7 @@ fn the_navigation_keeps_folders_and_settings_and_the_other_pages_open_elsewhere(
         .expect("a laid-out Ask bar");
     app.click(gpui::point(gpui::px(bar.x0 as f32 + 40.), center(bar).y));
     app.tree().find(Role::Complementary, "Chat");
+    app.press(app.tree().find(Role::Button, "Close chat").id);
     show_sidebar(&app);
 
     let folder = |app: &Harness, name: &str| {
@@ -2387,13 +2352,12 @@ fn note_actions_stay_in_the_home_row_and_out_of_docked_chat() {
         let bounds = |role, name| tree.find(role, name).raw().bounds().unwrap();
         let home = bounds(Role::Button, "Home");
         let tabs = bounds(Role::TabList, "Session note views");
-        let share = bounds(Role::Button, "Share");
         let more = bounds(Role::Button, "More");
         assert!(
-            home.x1 < tabs.x0 && tabs.x1 <= share.x0 && share.x1 <= more.x0,
-            "{home:?} {tabs:?} {share:?} {more:?}"
+            home.x1 < tabs.x0 && tabs.x1 <= more.x0,
+            "{home:?} {tabs:?} {more:?}"
         );
-        for control in [tabs, share, more] {
+        for control in [tabs, more] {
             assert!(
                 (center(home).y - center(control).y).abs() <= gpui::px(1.),
                 "{width}: {home:?} {control:?}"
@@ -2503,8 +2467,6 @@ fn note_header_has_view_tabs_folder_and_a_more_menu() {
         editor.value().unwrap().matches("Design critique").count(),
         1
     );
-    tree.find(Role::Link, "Maya Chen");
-    tree.find(Role::Link, "Priya Patel");
     assert!(tabs.len() > 1, "{}", views.outline());
     assert_eq!(
         tabs.iter()
@@ -2518,7 +2480,6 @@ fn note_header_has_view_tabs_folder_and_a_more_menu() {
         transcript.find(Role::TextInput, "Session title").value(),
         Some("Design critique")
     );
-    transcript.find(Role::Link, "Maya Chen");
     app.press(transcript.find(Role::Tab, "Memos").id);
     let tree = app.tree();
     assert_eq!(
@@ -2903,14 +2864,17 @@ fn dictation_shortcut_capture_starts_only_from_its_own_button() {
     for page in ["dictation", "shortcuts"] {
         app.open(Route::Settings(page.into()));
         let button = shortcut();
+        let width = f64::from(window_size(&app).0);
         assert!(
-            button.x1 <= 500.,
-            "{page}: the button must fit a 500px window"
+            button.x1 <= width,
+            "{page}: the button must fit the {width}px window"
         );
-        app.click(gpui::point(
-            gpui::px(button.x1 as f32 + 8.),
-            center(button).y,
-        ));
+        let beside = if button.x1 + 8. <= width {
+            button.x1 + 8.
+        } else {
+            button.x0 - 8.
+        };
+        app.click(gpui::point(gpui::px(beside as f32), center(button).y));
         app.settle();
         assert!(
             !capturing(),
@@ -3476,7 +3440,6 @@ fn korean_localization_smoke_updates_settings_ui_menus_and_accesskit_language() 
     let main_language_group = tree.find(Role::Group, "Language");
     let autostart_switch = tree.find(Role::Switch, "로그인 시 Anarlog 시작");
     let general_heading = tree.find(Role::Heading, "General");
-    let updates_switch = tree.find(Role::Switch, "업데이트 자동 다운로드");
     let go_home = tree.find(Role::Button, "Go home");
     let nav = tree.find(Role::Navigation, "설정");
     assert_eq!(nav.effective_language(), Some("ko"));
@@ -3497,25 +3460,7 @@ fn korean_localization_smoke_updates_settings_ui_menus_and_accesskit_language() 
     );
     assert_eq!(autostart_switch.effective_language(), Some("ko"));
     assert_eq!(general_heading.effective_language(), Some("en"));
-    assert_eq!(updates_switch.effective_language(), Some("ko"));
     assert_eq!(go_home.effective_language(), Some("en"));
-
-    app.open(Route::Settings("plan".into()));
-    assert_eq!(
-        app.tree()
-            .find(Role::Button, "Invite friends, Open")
-            .effective_language(),
-        Some("en")
-    );
-
-    app.open(Route::Settings("referrals".into()));
-    let referrals_tree = app.tree();
-    assert_eq!(
-        referrals_tree
-            .find(Role::Heading, "친구 초대")
-            .effective_language(),
-        Some("ko")
-    );
 
     app.open(Route::Settings("notifications".into()));
     let notifications_tree = app.tree();

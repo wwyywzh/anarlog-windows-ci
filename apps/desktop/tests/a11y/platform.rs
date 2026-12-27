@@ -502,7 +502,7 @@ impl PlatformWindow for Window {
     }
 
     fn get_raw_handle(&self) -> windows::Win32::Foundation::HWND {
-        unimplemented!()
+        windows::Win32::Foundation::HWND::default()
     }
 
     fn gpu_specs(&self) -> Option<GpuSpecs> {
