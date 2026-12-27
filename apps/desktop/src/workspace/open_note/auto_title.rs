@@ -96,7 +96,11 @@ fn is_untitled(title: &str) -> bool {
         || title == crate::i18n::t_for(crate::i18n::active_locale(), "Untitled Note")
 }
 
-pub(super) fn record_failure(_is_auto: bool, _provider: &str, error: &ServiceError) -> Option<Value> {
+pub(super) fn record_failure(
+    _is_auto: bool,
+    _provider: &str,
+    error: &ServiceError,
+) -> Option<Value> {
     if matches!(
         error,
         ServiceError::Cancelled | ServiceError::Busy | ServiceError::Conflict

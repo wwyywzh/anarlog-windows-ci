@@ -5006,11 +5006,7 @@ mod tests {
         });
 
         let mut secondary = gpui::Modifiers::none();
-        if cfg!(target_os = "macos") {
-            secondary.platform = true;
-        } else {
-            secondary.control = true;
-        }
+        secondary.control = true;
         cx.simulate_mouse_down(there_rect.center(), MouseButton::Left, secondary);
         cx.simulate_mouse_up(there_rect.center(), MouseButton::Left, secondary);
         cx.simulate_mouse_down(
@@ -7489,5 +7485,4 @@ mod tests {
 
         futures::executor::block_on(runtime.shutdown()).unwrap();
     }
-
 }

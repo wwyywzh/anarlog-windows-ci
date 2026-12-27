@@ -11,10 +11,8 @@ const DEV_IDENTIFIER: &str = "com.hyprnote.dev";
 pub fn is_app_store_build() -> bool {
     let env_flag = option_env!("ANARLOG_APP_STORE")
         .is_some_and(|value| !value.is_empty() && value != "0" && value != "false");
-    let sandboxed =
-        cfg!(target_os = "macos") && std::env::var_os("APP_SANDBOX_CONTAINER_ID").is_some();
     let identifier = crate::platform::package::channel().map(Channel::identifier);
-    env_flag || sandboxed || identifier == Some(APP_STORE_IDENTIFIER)
+    env_flag || identifier == Some(APP_STORE_IDENTIFIER)
 }
 
 pub fn enabled() -> bool {
@@ -169,42 +167,5 @@ mod tests {
         .unwrap();
         let config = load_config(dir.path()).unwrap();
         assert_eq!(config.on["beforeListeningStarted"][0].command, "echo hi");
-    }
-
-    #[cfg(unix)]
-    #[tokio::test]
-    async fn before_listening_started_runs_configured_hook_with_cli_args() {
-        let dir = tempfile::tempdir().unwrap();
-        let marker = dir.path().join("hook-args.txt");
-        let script = dir.path().join("record-hook.sh");
-        crate::platform::process::write_test_script(
-            &script,
-            &format!(
-                "#!/bin/sh\nprintf '%s\\n' \"$@\" > \"{}\"\n",
-                marker.display()
-            ),
-        );
-        let settings = anlg_storage::vault::compute_settings_path(dir.path());
-        std::fs::write(
-            &settings,
-            serde_json::json!({
-                "hooks": {
-                    "version": 0,
-                    "on": {
-                        "beforeListeningStarted": [{"command": script.to_string_lossy()}]
-                    }
-                }
-            })
-            .to_string(),
-        )
-        .unwrap();
-
-        let resource_dir = dir.path().join("sessions/session-1");
-        before_listening_started(dir.path(), &resource_dir).await;
-
-        let args = std::fs::read_to_string(&marker).unwrap();
-        assert!(args.contains("--resource-dir"));
-        assert!(args.contains(&resource_dir.to_string_lossy().into_owned()));
-        assert!(args.contains("--app-hyprnote"));
     }
 }

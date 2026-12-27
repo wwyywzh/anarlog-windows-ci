@@ -263,12 +263,8 @@ fn native_menu(items: &[TrayItem]) -> Result<(tray_icon::menu::Menu, LiveMenu)> 
     for (index, entry) in items.iter().enumerate() {
         let appended = match entry {
             TrayItem::Heading(label) => {
-                let item = MenuItem::with_id(
-                    format!("anlg_tray_section_{index}"),
-                    label,
-                    false,
-                    None,
-                );
+                let item =
+                    MenuItem::with_id(format!("anlg_tray_section_{index}"), label, false, None);
                 let appended = menu.append(&item);
                 live.push(Some(LiveItem::Item(item)));
                 appended
@@ -463,6 +459,4 @@ mod tests {
             label(&en, "anlg_tray_settings")
         );
     }
-
-
 }

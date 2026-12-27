@@ -19,11 +19,6 @@ use anlg_db_app::{
 };
 use anlg_desktop_identity::Channel;
 use anlg_detect::meeting_notice::{MEETING_DISCLOSURE_MESSAGE, MEETING_DISCLOSURE_MESSAGE_VERSION};
-#[cfg(unix)]
-use anlg_transcription_core::browser_meeting::{
-    BrowserMeetingRoute, Endpoint, NATIVE_HOST_BINARY_NAME, allowed_origin, browsers_base,
-    endpoint_dir, host_name, register_host_tracking, resolve_extension_id, serve,
-};
 use anlg_transcription_core::{
     browser_meeting::{
         BrowserMeetingPort, CameraOutcome, ChatOutcome, DEV_EXTENSION_ID_ENV, DetachOutcome,
@@ -1378,22 +1373,6 @@ impl BrowserMeetingPort for GpuiBrowserPort {
     }
 }
 
-#[cfg(unix)]
-struct Serving {
-    endpoint: Endpoint,
-    route: Arc<BrowserMeetingRoute<GpuiBrowserPort>>,
-}
-
-#[cfg(unix)]
-impl Serving {
-    async fn retire(self) {
-        if !self.endpoint.close().await {
-            tracing::warn!("browser_meeting_connections_slow_to_close");
-        }
-        self.route.retire().await;
-    }
-}
-
 fn bridge_identifier(channel: Option<Channel>, has_dev_override: bool) -> String {
     match channel {
         Some(channel) => channel.identifier().to_owned(),
@@ -1410,16 +1389,6 @@ fn current_resource_dir() -> Option<PathBuf> {
         .map(Path::to_path_buf)
 }
 
-#[cfg(unix)]
-fn current_host_binary() -> Result<PathBuf, String> {
-    if let Some(resources) = crate::platform::package::Resources::current() {
-        return Ok(resources.executable(NATIVE_HOST_BINARY_NAME));
-    }
-    std::env::current_exe()
-        .map(|exe| exe.with_file_name(NATIVE_HOST_BINARY_NAME))
-        .map_err(|error| error.to_string())
-}
-
 struct WeakStartsObserver(Weak<ExtensionStarts<GpuiStartHost>>);
 
 impl MeetingLifecycleObserver for WeakStartsObserver {
@@ -1430,7 +1399,7 @@ impl MeetingLifecycleObserver for WeakStartsObserver {
     }
 }
 
-#[cfg_attr(not(unix), allow(dead_code))]
+#[allow(dead_code)]
 pub struct MeetingBrowserBridge {
     identifier: String,
     resource_dir: Option<PathBuf>,
@@ -1439,8 +1408,6 @@ pub struct MeetingBrowserBridge {
     notices: NoticeCoordinator,
     starts: Arc<ExtensionStarts<GpuiStartHost>>,
     registered_manifests: Mutex<Vec<PathBuf>>,
-    #[cfg(unix)]
-    serving: Mutex<Option<Serving>>,
 }
 
 impl MeetingBrowserBridge {
@@ -1477,8 +1444,6 @@ impl MeetingBrowserBridge {
             notices,
             starts,
             registered_manifests: Mutex::new(Vec::new()),
-            #[cfg(unix)]
-            serving: Mutex::new(None),
         });
         (bridge, rx)
     }
@@ -1487,72 +1452,12 @@ impl MeetingBrowserBridge {
         &self.starts
     }
 
-    #[cfg(unix)]
-    fn extension_id(&self) -> Result<String, String> {
-        resolve_extension_id(
-            &self.identifier,
-            self.resource_dir.as_deref(),
-            super::hooks::is_app_store_build(),
-        )
-    }
-
     fn registered_manifests(&self) -> std::sync::MutexGuard<'_, Vec<PathBuf>> {
         self.registered_manifests
             .lock()
             .unwrap_or_else(|poison| poison.into_inner())
     }
 
-    #[cfg(unix)]
-    fn serving(&self) -> std::sync::MutexGuard<'_, Option<Serving>> {
-        self.serving
-            .lock()
-            .unwrap_or_else(|poison| poison.into_inner())
-    }
-
-    #[cfg(unix)]
-    pub async fn enable(&self) -> Result<(), String> {
-        self.enable_with(current_host_binary()?, endpoint_dir(), browsers_base())
-            .await
-    }
-
-    #[cfg(unix)]
-    async fn enable_with(
-        &self,
-        host_path: PathBuf,
-        endpoint_base: Option<PathBuf>,
-        browsers_root: Option<PathBuf>,
-    ) -> Result<(), String> {
-        let extension_id = self.extension_id()?;
-        let host = host_name(&self.identifier).ok_or("this build has no Meet bridge")?;
-        let dir = endpoint_base.ok_or("no data directory")?;
-        let route = Arc::new(BrowserMeetingRoute::new(GpuiBrowserPort::new(
-            self.capture.clone(),
-            self.camera.clone(),
-            self.notices.clone(),
-            self.starts.clone(),
-        )));
-        let origins = vec![allowed_origin(&extension_id)];
-        let endpoint =
-            serve(&dir, &self.identifier, origins, route.clone()).map_err(|e| e.to_string())?;
-        let previous = self.serving().replace(Serving { endpoint, route });
-        if let Some(previous) = previous {
-            previous.retire().await;
-        }
-        let base = browsers_root.ok_or("no browser folder")?;
-        let mut written = Vec::new();
-        let result = register_host_tracking(&base, host, &host_path, &extension_id, &mut written);
-        if !written.is_empty() {
-            let mut manifests = self.registered_manifests();
-            for path in written {
-                if !manifests.contains(&path) {
-                    manifests.push(path);
-                }
-            }
-        }
-        result.map_err(|error| error.to_string())
-    }
-
-    #[cfg(not(unix))]
     pub async fn enable(&self) -> Result<(), String> {
         Err("the Meet bridge isn't available on this system yet".into())
     }
@@ -1565,12 +1470,6 @@ impl MeetingBrowserBridge {
             {
                 tracing::warn!(%error, path = %path.display(), "browser_meeting_host_unregister_failed");
             }
-        }
-        #[cfg(unix)]
-        let serving = self.serving().take();
-        #[cfg(unix)]
-        if let Some(serving) = serving {
-            serving.retire().await;
         }
     }
 }
@@ -1587,10 +1486,6 @@ mod tests {
         },
     };
     use anlg_storage::StorageRuntime;
-    #[cfg(any(target_os = "macos", target_os = "linux"))]
-    use anlg_transcription_core::browser_meeting::{
-        BROWSER_FOLDERS, register_host, unregister_host,
-    };
     use anlg_transcription_core::{
         browser_meeting::{PACKAGED_CONFIG, host_name, packaged_extension_id},
         meeting::MeetingRuntime,
@@ -1767,25 +1662,6 @@ mod tests {
         );
         assert!(packaged_extension_id(&config, "com.hyprnote.stable").is_err());
         assert!(packaged_extension_id(&config, SANDBOX_IDENTIFIER).is_err());
-    }
-
-    #[cfg(any(target_os = "macos", target_os = "linux"))]
-    #[test]
-    fn host_manifests_register_only_installed_browsers_and_unregister_cleanly() {
-        let base = tempfile::tempdir().unwrap();
-        std::fs::create_dir_all(base.path().join(BROWSER_FOLDERS[0])).unwrap();
-        let written = register_host(
-            base.path(),
-            "so.anarlog.staging.browser_meeting",
-            Path::new("/Applications/Anarlog Staging.app/Contents/MacOS/char-chrome-native-host"),
-            EXT_ID,
-        )
-        .unwrap();
-        assert_eq!(written.len(), 1);
-        assert!(!base.path().join(BROWSER_FOLDERS[1]).exists());
-
-        unregister_host(base.path(), "so.anarlog.staging.browser_meeting").unwrap();
-        assert!(!written[0].exists());
     }
 
     #[tokio::test]
@@ -2142,115 +2018,6 @@ mod tests {
             released,
             "dropping bridge and CaptureService must break observer cycle and release MeetingRuntime"
         );
-        runtime.shutdown().await.unwrap();
-    }
-
-    #[cfg(unix)]
-    #[tokio::test]
-    async fn disable_removes_only_manifests_written_by_this_bridge() {
-        let _lock = super::super::capture::CAPTURE_TEST_LOCK.lock().await;
-        let dir = tempfile::tempdir().unwrap();
-        let (runtime, ready) = RuntimeHandle::start(Profile {
-            database: dir.path().join("manifests.sqlite"),
-        })
-        .unwrap();
-        ready.receive().await.unwrap();
-
-        let resolver: super::super::capture::StartResolver =
-            Arc::new(|_| Box::pin(async { Err(failure("unused")) }));
-        let capture = CaptureService::spawn(
-            runtime.clone(),
-            Arc::new(anlg_audio_mock::MockAudio::new(0)),
-            Arc::new(TempStorage(dir.path().to_path_buf())),
-            resolver,
-        )
-        .unwrap();
-
-        let host = host_name("com.hyprnote.stable").unwrap();
-        let browsers = dir.path().join("browsers");
-        let existing_hosts = browsers
-            .join(BROWSER_FOLDERS[0])
-            .join("NativeMessagingHosts");
-        std::fs::create_dir_all(&existing_hosts).unwrap();
-        let existing_manifest = existing_hosts.join(format!("{host}.json"));
-        std::fs::write(&existing_manifest, r#"{"existing":true}"#).unwrap();
-
-        let empty_resources = dir.path().join("missing-resources");
-        std::fs::create_dir_all(&empty_resources).unwrap();
-        let (failing_bridge, _rx1) = MeetingBrowserBridge::new_with(
-            capture.clone(),
-            stub_watermark(dir.path()),
-            NoticeCoordinator::new(runtime.clone()),
-            "com.hyprnote.stable".to_string(),
-            Some(empty_resources),
-        );
-        assert!(
-            failing_bridge
-                .enable_with(
-                    PathBuf::from(
-                        "/Applications/Anarlog.app/Contents/MacOS/char-chrome-native-host"
-                    ),
-                    Some(dir.path().join("ep1")),
-                    Some(browsers.clone()),
-                )
-                .await
-                .is_err()
-        );
-        failing_bridge.disable().await;
-        assert_eq!(
-            std::fs::read_to_string(&existing_manifest).unwrap(),
-            r#"{"existing":true}"#
-        );
-
-        let resources = dir.path().join("valid-resources");
-        let cfg_path = resources.join(PACKAGED_CONFIG);
-        std::fs::create_dir_all(cfg_path.parent().unwrap()).unwrap();
-        std::fs::write(
-            &cfg_path,
-            format!(r#"{{"version":1,"extensionId":"{EXT_ID}","nativeHost":"{host}"}}"#),
-        )
-        .unwrap();
-
-        let second_browser = browsers.join(BROWSER_FOLDERS[1]);
-        std::fs::create_dir_all(&second_browser).unwrap();
-        std::fs::write(second_browser.join("NativeMessagingHosts"), "blocker").unwrap();
-
-        let third_hosts = browsers
-            .join(BROWSER_FOLDERS[2])
-            .join("NativeMessagingHosts");
-        std::fs::create_dir_all(&third_hosts).unwrap();
-        let third_manifest = third_hosts.join(format!("{host}.json"));
-        std::fs::write(&third_manifest, r#"{"keep":true}"#).unwrap();
-
-        let (partial_bridge, _rx2) = MeetingBrowserBridge::new_with(
-            capture.clone(),
-            stub_watermark(dir.path()),
-            NoticeCoordinator::new(runtime.clone()),
-            "com.hyprnote.stable".to_string(),
-            Some(resources),
-        );
-        assert!(
-            partial_bridge
-                .enable_with(
-                    PathBuf::from(
-                        "/Applications/Anarlog.app/Contents/MacOS/char-chrome-native-host"
-                    ),
-                    Some(dir.path().join("ep2")),
-                    Some(browsers.clone()),
-                )
-                .await
-                .is_err()
-        );
-        partial_bridge.disable().await;
-        assert!(!existing_manifest.exists());
-        assert_eq!(
-            std::fs::read_to_string(&third_manifest).unwrap(),
-            r#"{"keep":true}"#
-        );
-
-        drop(failing_bridge);
-        drop(partial_bridge);
-        drop(capture);
         runtime.shutdown().await.unwrap();
     }
 

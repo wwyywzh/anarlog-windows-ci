@@ -32,11 +32,7 @@ impl WorkspaceView {
         cx: &Context<Self>,
     ) -> gpui::Stateful<gpui::Div> {
         let colors = theme(window);
-        let modifier = if cfg!(target_os = "macos") {
-            "⌘"
-        } else {
-            "Ctrl"
-        };
+        let modifier = "Ctrl";
         let (outer, inset, outer_hover) = if crate::ui::theme::is_dark(window) {
             (0.35, 0.08, 0.5)
         } else {

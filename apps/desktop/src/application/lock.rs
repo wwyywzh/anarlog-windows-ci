@@ -728,13 +728,7 @@ pub fn gate(window: &Window, cx: &App) -> Option<Div> {
 }
 
 pub fn hint() -> &'static str {
-    if cfg!(target_os = "macos") {
-        "Use Touch ID or enter your password to view."
-    } else if cfg!(target_os = "windows") {
-        "Use Windows Hello face, PIN, or password to view."
-    } else {
-        "Authenticate to continue."
-    }
+    "Use Windows Hello face, PIN, or password to view."
 }
 
 pub fn screen(

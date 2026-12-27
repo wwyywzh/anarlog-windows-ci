@@ -1848,20 +1848,16 @@ impl NoteView {
                     ),
             )
             .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap_2()
-                    .child(
-                        Button::new("summary-api-key", ButtonVariant::Primary, &colors)
-                            .large()
-                            .label(add_key.text)
-                            .a11y_language(add_key.locale)
-                            .shadow_none()
-                            .on_click(cx.listener(|_, _, _, cx| {
-                                cx.emit(WorkspaceEvent::Product(ProductRoute::Intelligence))
-                            })),
-                    ),
+                div().flex().items_center().gap_2().child(
+                    Button::new("summary-api-key", ButtonVariant::Primary, &colors)
+                        .large()
+                        .label(add_key.text)
+                        .a11y_language(add_key.locale)
+                        .shadow_none()
+                        .on_click(cx.listener(|_, _, _, cx| {
+                            cx.emit(WorkspaceEvent::Product(ProductRoute::Intelligence))
+                        })),
+                ),
             )
             .into_any_element()
     }

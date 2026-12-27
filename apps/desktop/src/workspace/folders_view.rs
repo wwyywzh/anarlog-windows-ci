@@ -1224,24 +1224,21 @@ impl FoldersView {
                     .flex_1()
                     .min_h_0()
                     .overflow_y_scroll()
-                    .child(
-                        list::list_rows()
-                            .map(|view| {
-                                if rows.is_empty() {
-                                    view.child(list::empty_list(
-                                        "Folder01Icon",
-                                        if search.is_empty() {
-                                            crate::i18n::t("No folders yet", cx)
-                                        } else {
-                                            crate::i18n::t("No folders found", cx)
-                                        },
-                                        colors,
-                                    ))
+                    .child(list::list_rows().map(|view| {
+                        if rows.is_empty() {
+                            view.child(list::empty_list(
+                                "Folder01Icon",
+                                if search.is_empty() {
+                                    crate::i18n::t("No folders yet", cx)
                                 } else {
-                                    view.children(rows)
-                                }
-                            }),
-                    )
+                                    crate::i18n::t("No folders found", cx)
+                                },
+                                colors,
+                            ))
+                        } else {
+                            view.children(rows)
+                        }
+                    }))
             })
             .into_any_element()
     }
@@ -1354,70 +1351,64 @@ impl FoldersView {
                             .child(crate::platform::windows::title_area()),
                     )
                     .child(
-                        div()
-                            .flex()
-                            .items_center()
-                            .child(
-                                ghost_icon_button("folder-actions", "MoreHorizontalIcon", colors)
-                                    .a11y_button(more.text)
-                                    .a11y_language(more.locale)
-                                    .aria_expanded(self.actions_open)
-                                    .when(self.actions_open, |button| button.bg(colors.muted))
-                                    .on_click(cx.listener(|this, _, _, cx| {
-                                        if !this.busy {
-                                            this.actions_open = !this.actions_open;
-                                            cx.notify();
-                                        }
-                                    }))
-                                    .when(self.actions_open, |button| {
-                                        button.child(dropdown(
-                                            Anchor::TopRight,
-                                            floating::ring(colors).w(px(128.)).child(
-                                                floating::menu(colors)
-                                                    .child(
-                                                        menu_item(
-                                                            "new-note-in-folder",
-                                                            crate::i18n::t("New note", cx),
-                                                            false,
-                                                            false,
-                                                            window,
-                                                            colors,
-                                                        )
-                                                        .on_click(cx.listener({
-                                                            let path = path.clone();
-                                                            move |this, _, _, cx| {
-                                                                this.actions_open = false;
-                                                                cx.emit(FoldersEvent::NewNote(
-                                                                    path.clone(),
-                                                                ));
-                                                                cx.notify();
-                                                            }
-                                                        })),
+                        div().flex().items_center().child(
+                            ghost_icon_button("folder-actions", "MoreHorizontalIcon", colors)
+                                .a11y_button(more.text)
+                                .a11y_language(more.locale)
+                                .aria_expanded(self.actions_open)
+                                .when(self.actions_open, |button| button.bg(colors.muted))
+                                .on_click(cx.listener(|this, _, _, cx| {
+                                    if !this.busy {
+                                        this.actions_open = !this.actions_open;
+                                        cx.notify();
+                                    }
+                                }))
+                                .when(self.actions_open, |button| {
+                                    button.child(dropdown(
+                                        Anchor::TopRight,
+                                        floating::ring(colors).w(px(128.)).child(
+                                            floating::menu(colors)
+                                                .child(
+                                                    menu_item(
+                                                        "new-note-in-folder",
+                                                        crate::i18n::t("New note", cx),
+                                                        false,
+                                                        false,
+                                                        window,
+                                                        colors,
                                                     )
-                                                    .child(
-                                                        menu_item(
-                                                            "delete-folder",
-                                                            crate::i18n::t("Delete", cx),
-                                                            true,
-                                                            false,
-                                                            window,
-                                                            colors,
-                                                        )
-                                                        .on_click(cx.listener(
-                                                            move |this, _, _, cx| {
-                                                                this.actions_open = false;
-                                                                this.dialog = Some(Dialog::Delete(
-                                                                    path.clone(),
-                                                                ));
-                                                                cx.notify();
-                                                            },
-                                                        )),
-                                                    ),
-                                            ),
-                                            cx,
-                                        ))
-                                    }),
-                            ),
+                                                    .on_click(cx.listener({
+                                                        let path = path.clone();
+                                                        move |this, _, _, cx| {
+                                                            this.actions_open = false;
+                                                            cx.emit(FoldersEvent::NewNote(
+                                                                path.clone(),
+                                                            ));
+                                                            cx.notify();
+                                                        }
+                                                    })),
+                                                )
+                                                .child(
+                                                    menu_item(
+                                                        "delete-folder",
+                                                        crate::i18n::t("Delete", cx),
+                                                        true,
+                                                        false,
+                                                        window,
+                                                        colors,
+                                                    )
+                                                    .on_click(cx.listener(move |this, _, _, cx| {
+                                                        this.actions_open = false;
+                                                        this.dialog =
+                                                            Some(Dialog::Delete(path.clone()));
+                                                        cx.notify();
+                                                    })),
+                                                ),
+                                        ),
+                                        cx,
+                                    ))
+                                }),
+                        ),
                     );
                 match title_bar {
                     Some(leading) => {

@@ -5,11 +5,6 @@ use desktop_runtime::{ServiceError, SessionId};
 use gpui::{App, ClipboardItem, Context, Task, Window};
 use serde_json::json;
 
-#[cfg(target_os = "macos")]
-mod quit;
-#[cfg(target_os = "macos")]
-pub use quit::{QuitKeys, QuitSignal};
-
 use super::ApplicationView;
 use crate::{
     contracts::{MeetingIntent, ProductRoute},
@@ -934,62 +929,6 @@ mod tests {
             drop(gated.resolver_release_tx.take());
             let _ = futures::executor::block_on(fixture.runtime.shutdown());
         }
-
-    }
-
-    #[cfg(target_os = "macos")]
-    #[gpui::test]
-    fn retried_quit_after_failed_drain_runs_pending_macos_restart(cx: &mut gpui::TestAppContext) {
-        use std::os::unix::fs::PermissionsExt;
-
-        struct ClearRestart(PathBuf);
-        impl Drop for ClearRestart {
-            fn drop(&mut self) {
-                let _ = std::fs::remove_file(&self.0);
-                let _ = crate::platform::windows::run_requested_restart();
-            }
-        }
-
-        let dir = tempfile::tempdir().unwrap();
-        let script = dir.path().join("relaunch.sh");
-        let marker = dir.path().join("restarted");
-        std::fs::write(&script, "#!/bin/sh\n: > \"$(dirname \"$0\")/restarted\"\n").unwrap();
-        std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
-        let _clear = ClearRestart(script.clone());
-
-        let fixture = open_app_with_detached_note(cx);
-        futures::executor::block_on(
-            fixture
-                .runtime
-                .register_flush(Box::new(|| {
-                    Box::pin(async { Err(ServiceError::Failed("simulated drain failure".into())) })
-                }))
-                .unwrap()
-                .receive(),
-        )
-        .unwrap();
-
-        crate::platform::windows::request_restart(Restart::Installer(script));
-        cx.update(|cx| {
-            fixture
-                .app_entity
-                .update(cx, |app, cx| app.request_quit(cx));
-        });
-        wait_until(cx, |cx| {
-            cx.read(|cx| {
-                let app = fixture.app_entity.read(cx);
-                app.drained && !app.closing
-            })
-        });
-        assert!(!marker.exists());
-
-        cx.update(|cx| {
-            fixture
-                .app_entity
-                .update(cx, |app, cx| app.request_quit(cx));
-        });
-        wait_until(cx, |_| marker.exists());
-        let _ = futures::executor::block_on(fixture.runtime.shutdown());
     }
 
     #[gpui::test]
@@ -1669,9 +1608,7 @@ mod tests {
     }
 
     #[gpui::test]
-    fn capture_stop_runs_auto_summary_after_standalone_close(
-        cx: &mut gpui::TestAppContext,
-    ) {
+    fn capture_stop_runs_auto_summary_after_standalone_close(cx: &mut gpui::TestAppContext) {
         use std::sync::{
             Mutex,
             atomic::{AtomicBool, AtomicUsize, Ordering},
@@ -2643,11 +2580,7 @@ mod tests {
         };
         let main_focus = cx.read(|cx| fixture.main_summary.focus_handle(cx));
         let detached_focus = cx.read(|cx| fixture.detached_summary.focus_handle(cx));
-        let quit_key = if cfg!(target_os = "macos") {
-            "cmd-q"
-        } else {
-            "ctrl-q"
-        };
+        let quit_key = "ctrl-q";
 
         assert!(!try_edit(
             fixture.main_window,
@@ -2764,11 +2697,7 @@ mod tests {
             quit_detached.propagate,
             "quit shortcut must propagate on focused detached note window while closing"
         );
-        let alt_quit_key = if cfg!(target_os = "macos") {
-            "cmd-shift-q"
-        } else {
-            "alt-f4"
-        };
+        let alt_quit_key = "alt-f4";
         let alt_quit_main = dispatch_key(
             fixture.main_window,
             main_focus,
@@ -2799,27 +2728,10 @@ mod tests {
             DetachedQuitShortcutKeyDown,
         }
 
-        #[cfg(target_os = "macos")]
-        struct ClearRestart {
-            _dir: tempfile::TempDir,
-            script: PathBuf,
-        }
-        #[cfg(target_os = "macos")]
-        impl Drop for ClearRestart {
-            fn drop(&mut self) {
-                let _ = std::fs::remove_file(&self.script);
-                let _ = crate::platform::windows::run_requested_restart();
-            }
-        }
-
         let native_events = crate::native_events::NativeEvents::default();
         cx.update(|cx| native_events.install_menu_actions(cx));
 
-        let quit_key = if cfg!(target_os = "macos") {
-            "cmd-q"
-        } else {
-            "ctrl-q"
-        };
+        let quit_key = "ctrl-q";
 
         for hatch in [
             EscapeHatch::SecondQuit,
@@ -2827,22 +2739,6 @@ mod tests {
             EscapeHatch::MainQuitShortcutKeyDown,
             EscapeHatch::DetachedQuitShortcutKeyDown,
         ] {
-            #[cfg(target_os = "macos")]
-            let (script, marker, _clear) = {
-                use std::os::unix::fs::PermissionsExt;
-                let dir = tempfile::tempdir().unwrap();
-                let script = dir.path().join("relaunch.sh");
-                let marker = dir.path().join("restarted");
-                std::fs::write(&script, "#!/bin/sh\n: > \"$(dirname \"$0\")/restarted\"\n")
-                    .unwrap();
-                std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
-                let clear = ClearRestart {
-                    _dir: dir,
-                    script: script.clone(),
-                };
-                (script, marker, clear)
-            };
-
             let fixture = open_app_with_detached_note(cx);
             let (flush_started_tx, mut flush_started_rx) = oneshot::channel::<()>();
             let (release_flush, held_flush) = oneshot::channel::<()>();
@@ -2865,9 +2761,6 @@ mod tests {
             )
             .unwrap();
 
-            #[cfg(target_os = "macos")]
-            crate::platform::windows::request_restart(Restart::Installer(script));
-
             cx.update(|cx| {
                 fixture
                     .app_entity
@@ -2885,8 +2778,6 @@ mod tests {
                 let app = fixture.app_entity.read(cx);
                 assert!(app.closing && !app.drain_timed_out && !app.drained);
             });
-            #[cfg(target_os = "macos")]
-            assert!(!marker.exists());
 
             cx.executor().advance_clock(Duration::from_secs(13));
             wait_until(cx, |cx| {
@@ -2980,8 +2871,6 @@ mod tests {
                                 "held quit shortcut repeat must not force-quit after drain deadline"
                             );
                         });
-                        #[cfg(target_os = "macos")]
-                        assert!(!marker.exists());
                     }
                     let fresh = dispatch_quit(target_window, None, false, cx);
                     assert!(
@@ -3001,8 +2890,6 @@ mod tests {
                     app.drained && !app.closing && !app.drain_timed_out
                 })
             });
-            #[cfg(target_os = "macos")]
-            wait_until(cx, |_| marker.exists());
 
             let _ = release_flush.send(());
             let _ = futures::executor::block_on(fixture.runtime.shutdown());
@@ -3350,18 +3237,11 @@ mod tests {
         let close = visual.debug_bounds("chat-close").unwrap();
         assert!(more.right() <= close.left() && close.right() <= gpui::px(820.));
         assert!((more.center().y - close.center().y).abs() <= gpui::px(1.));
-        if cfg!(target_os = "macos") {
-            assert!(visual.debug_bounds("window-drag").is_none());
-            assert!(more.top() < gpui::px(32.));
-        } else {
-            let drag = visual.debug_bounds("window-drag").unwrap();
-            assert_eq!(drag.top(), gpui::px(0.));
-            assert!(drag.contains(&gpui::point(gpui::px(410.), gpui::px(16.))));
-            assert!(drag.bottom() <= more.top() && drag.bottom() <= close.top());
-            if cfg!(target_os = "windows") {
-                assert!(drag.left() > gpui::px(0.) && drag.right() < close.left());
-            }
-        }
+        let drag = visual.debug_bounds("window-drag").unwrap();
+        assert_eq!(drag.top(), gpui::px(0.));
+        assert!(drag.contains(&gpui::point(gpui::px(410.), gpui::px(16.))));
+        assert!(drag.bottom() <= more.top() && drag.bottom() <= close.top());
+        assert!(drag.left() > gpui::px(0.) && drag.right() < close.left());
         let _ = futures::executor::block_on(fixture.runtime.shutdown());
     }
 
@@ -3372,12 +3252,6 @@ mod tests {
         use futures::channel::oneshot;
 
         let fixture = open_app_with_detached_note(cx);
-        cx.update(|cx| {
-            fixture.app_entity.update(cx, |app, cx| {
-                app.force_window_chrome = true;
-                cx.notify();
-            });
-        });
         cx.simulate_window_decorations_change(
             fixture.main_window,
             gpui::Decorations::Client {
@@ -3526,36 +3400,28 @@ mod tests {
             is_fullscreen(fixture.main_window, cx),
             "F11 must toggle fullscreen after clicking the title-bar drag area"
         );
-        if crate::application::chrome::DRAWS_MENUS {
-            assert!(
-                !dispatch_key(fixture.main_window, "alt-f", false, cx).propagate,
-                "Alt+F must reach chrome_key after clicking the title-bar drag area"
-            );
-            assert!(
-                has_file_menu(fixture.main_window, cx),
-                "Alt+F must visibly open the File menu"
-            );
-            assert!(!dispatch_key(fixture.main_window, "escape", false, cx).propagate);
-            assert!(
-                !has_file_menu(fixture.main_window, cx),
-                "Escape must dismiss the File menu"
-            );
-            cx.update(|cx| {
-                cx.update_window(fixture.main_window, |_, window, _| {
-                    assert!(
-                        main_summary_focus.is_focused(window),
-                        "closing the File menu must keep editor focus"
-                    );
-                })
-                .unwrap();
-            });
-        } else {
-            dispatch_key(fixture.main_window, "alt-f", false, cx);
-            assert!(
-                !has_file_menu(fixture.main_window, cx),
-                "Linux has no File menu for Alt+F to open"
-            );
-        }
+        assert!(
+            !dispatch_key(fixture.main_window, "alt-f", false, cx).propagate,
+            "Alt+F must reach chrome_key after clicking the title-bar drag area"
+        );
+        assert!(
+            has_file_menu(fixture.main_window, cx),
+            "Alt+F must visibly open the File menu"
+        );
+        assert!(!dispatch_key(fixture.main_window, "escape", false, cx).propagate);
+        assert!(
+            !has_file_menu(fixture.main_window, cx),
+            "Escape must dismiss the File menu"
+        );
+        cx.update(|cx| {
+            cx.update_window(fixture.main_window, |_, window, _| {
+                assert!(
+                    main_summary_focus.is_focused(window),
+                    "closing the File menu must keep editor focus"
+                );
+            })
+            .unwrap();
+        });
 
         pause_and_wait(cx);
         draw_window(fixture.main_window, cx);
@@ -3584,26 +3450,16 @@ mod tests {
                 .app_entity
                 .update(cx, |app, cx| app.resume_writers(cx));
         });
-        if crate::application::chrome::DRAWS_MENUS {
-            assert!(
-                !dispatch_key(fixture.main_window, "alt-f", false, cx).propagate,
-                "Alt+F must work immediately after resuming writers"
-            );
-            assert!(
-                has_file_menu(fixture.main_window, cx),
-                "File menu must visibly open immediately after resuming writers"
-            );
-            assert!(!dispatch_key(fixture.main_window, "escape", false, cx).propagate);
-            assert!(!has_file_menu(fixture.main_window, cx));
-        } else {
-            assert!(
-                !dispatch_key(fixture.main_window, "f11", false, cx).propagate,
-                "F11 must work immediately after resuming writers"
-            );
-            assert!(!is_fullscreen(fixture.main_window, cx));
-            assert!(!dispatch_key(fixture.main_window, "f11", false, cx).propagate);
-            assert!(is_fullscreen(fixture.main_window, cx));
-        }
+        assert!(
+            !dispatch_key(fixture.main_window, "alt-f", false, cx).propagate,
+            "Alt+F must work immediately after resuming writers"
+        );
+        assert!(
+            has_file_menu(fixture.main_window, cx),
+            "File menu must visibly open immediately after resuming writers"
+        );
+        assert!(!dispatch_key(fixture.main_window, "escape", false, cx).propagate);
+        assert!(!has_file_menu(fixture.main_window, cx));
         draw_window(fixture.detached_window, cx);
         cx.update(|cx| {
             cx.update_window(fixture.main_window, |_, window, _| {
@@ -4913,59 +4769,6 @@ mod tests {
         assert!(drained && saved && stored.contains("saved at quit"));
     }
 
-    #[cfg(target_os = "macos")]
-    #[gpui::test]
-    fn the_quit_apple_event_gets_the_quit_outcome(cx: &mut gpui::TestAppContext) {
-        use crate::native_events::{
-            NativeEvent, NativeEvents, answer_quit_events, quit_event_tests,
-        };
-
-        let fixture = open_app_with_detached_note(cx);
-        let _handler = quit_event_tests::QUIT_EVENT_HANDLER
-            .lock()
-            .unwrap_or_else(|error| error.into_inner());
-        let events = NativeEvents::default();
-        quit_event_tests::install(&events);
-        let (window, app) = (fixture.main_window, fixture.app_entity.clone());
-        cx.update(|cx| {
-            events.route_quits(cx, move |cx| {
-                let _ = cx.update_window(window, |_, window, cx| {
-                    app.update(cx, |app, cx| {
-                        app.native_event(NativeEvent::Quit, window, cx)
-                    })
-                });
-            })
-        });
-        let dispatch = || objc2::rc::autoreleasepool(|_| quit_event_tests::dispatch_quit());
-
-        cx.update(|cx| {
-            fixture
-                .app_entity
-                .update(cx, |app, _| app.pins_saving = true)
-        });
-        let stopped = dispatch();
-        cx.run_until_parked();
-        assert_eq!(quit_event_tests::error_number(&stopped), Some(-128));
-        cx.read(|cx| {
-            let app = fixture.app_entity.read(cx);
-            assert!(!app.closing && !app.drained, "a pin save stops the quit");
-        });
-
-        cx.update(|cx| {
-            fixture
-                .app_entity
-                .update(cx, |app, _| app.pins_saving = false)
-        });
-        let quitting = dispatch();
-        wait_until(cx, |cx| cx.read(|cx| fixture.app_entity.read(cx).drained));
-        answer_quit_events(false);
-        assert_eq!(quit_event_tests::error_number(&quitting), None);
-        let _ = cx.update(|cx| {
-            cx.update_window(fixture.main_window, |_, window, _| window.remove_window())
-        });
-    }
-
-    #[cfg(target_os = "windows")]
     #[test]
     #[ignore = "opens a real dialog, so it needs a Windows desktop session (FAS-478)"]
     fn windows_quit_confirm_buttons_say_stop_and_quit_and_keep_recording() {

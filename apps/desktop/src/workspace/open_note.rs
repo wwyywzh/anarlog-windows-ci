@@ -2243,13 +2243,7 @@ impl NoteView {
             items.push(row(
                 MenuAction::ShowAudio,
                 "meeting/FolderOpenIcon.svg",
-                if cfg!(target_os = "macos") {
-                    crate::i18n::t("Show Audio in Finder", cx)
-                } else if cfg!(target_os = "windows") {
-                    crate::i18n::t("Show Audio in Explorer", cx)
-                } else {
-                    crate::i18n::t("Show Audio in Folder", cx)
-                },
+                crate::i18n::t("Show Audio in Explorer", cx),
             ));
         }
         items

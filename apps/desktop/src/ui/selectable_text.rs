@@ -16,13 +16,9 @@ use crate::ui::theme::{Theme, radius, text_selection};
 
 const DRAG_THRESHOLD_SQ: f32 = 16.0;
 
-#[cfg(any(test, not(target_os = "linux")))]
 const DEFAULT_DOUBLE_CLICK_INTERVAL: Duration = Duration::from_millis(500);
 
-#[cfg(all(not(test), target_os = "linux"))]
-const LINUX_DOUBLE_CLICK_INTERVAL: Duration = Duration::from_millis(400);
-
-#[cfg(any(test, target_os = "macos"))]
+#[cfg(test)]
 fn double_click_interval_from_secs(secs: f64) -> Duration {
     Duration::try_from_secs_f64(secs)
         .ok()
@@ -30,7 +26,6 @@ fn double_click_interval_from_secs(secs: f64) -> Duration {
         .unwrap_or(DEFAULT_DOUBLE_CLICK_INTERVAL)
 }
 
-#[cfg(any(test, target_os = "windows"))]
 fn double_click_interval_from_ms(ms: u32) -> Duration {
     if ms == 0 {
         DEFAULT_DOUBLE_CLICK_INTERVAL
@@ -39,15 +34,6 @@ fn double_click_interval_from_ms(ms: u32) -> Duration {
     }
 }
 
-#[cfg(target_os = "macos")]
-fn macos_double_click_interval() -> Duration {
-    use objc2::{class, msg_send};
-
-    let secs: f64 = unsafe { msg_send![class!(NSEvent), doubleClickInterval] };
-    double_click_interval_from_secs(secs)
-}
-
-#[cfg(target_os = "windows")]
 fn windows_double_click_interval() -> Duration {
     use windows::Win32::UI::Input::KeyboardAndMouse::GetDoubleClickTime;
 
@@ -59,24 +45,9 @@ pub fn platform_double_click_interval() -> Duration {
     {
         DEFAULT_DOUBLE_CLICK_INTERVAL
     }
-    #[cfg(all(not(test), target_os = "macos"))]
-    {
-        macos_double_click_interval()
-    }
-    #[cfg(all(not(test), target_os = "windows"))]
+    #[cfg(not(test))]
     {
         windows_double_click_interval()
-    }
-    #[cfg(all(not(test), target_os = "linux"))]
-    {
-        LINUX_DOUBLE_CLICK_INTERVAL
-    }
-    #[cfg(all(
-        not(test),
-        not(any(target_os = "macos", target_os = "windows", target_os = "linux"))
-    ))]
-    {
-        DEFAULT_DOUBLE_CLICK_INTERVAL
     }
 }
 
@@ -1200,9 +1171,6 @@ mod tests {
             double_click_interval_from_secs(0.75),
             Duration::from_millis(750)
         );
-        #[cfg(target_os = "macos")]
-        assert!(!macos_double_click_interval().is_zero());
-        #[cfg(target_os = "windows")]
         assert!(!windows_double_click_interval().is_zero());
     }
 

@@ -816,49 +816,41 @@ impl TemplatesView {
                     .flex_1()
                     .min_h_0()
                     .overflow_y_scroll()
-                    .child(
-                        list::list_rows()
-                            .map(|view| {
-                                if items.is_empty() {
-                                    view.child(
-                                        list::empty_list(
-                                            "BookOpenTextIcon",
-                                            if searching {
-                                                "No templates found"
-                                            } else {
-                                                crate::i18n::t("No templates yet", cx)
-                                            },
-                                            colors,
-                                        )
-                                        .when(
-                                            !searching,
-                                            |empty| {
-                                                empty.child(
-                                                    div()
-                                                        .id("create-first-template")
-                                                        .a11y_button("Create my first template")
-                                                        .mt_3()
-                                                        .text_sm()
-                                                        .underline()
-                                                        .cursor_pointer()
-                                                        .hover(|style| {
-                                                            style.text_color(colors.foreground)
-                                                        })
-                                                        .child("Create my first template")
-                                                        .on_click(cx.listener(|this, _, _, cx| {
-                                                            this.create(cx)
-                                                        })),
-                                                )
-                                            },
-                                        ),
+                    .child(list::list_rows().map(|view| {
+                        if items.is_empty() {
+                            view.child(
+                                list::empty_list(
+                                    "BookOpenTextIcon",
+                                    if searching {
+                                        "No templates found"
+                                    } else {
+                                        crate::i18n::t("No templates yet", cx)
+                                    },
+                                    colors,
+                                )
+                                .when(!searching, |empty| {
+                                    empty.child(
+                                        div()
+                                            .id("create-first-template")
+                                            .a11y_button("Create my first template")
+                                            .mt_3()
+                                            .text_sm()
+                                            .underline()
+                                            .cursor_pointer()
+                                            .hover(|style| style.text_color(colors.foreground))
+                                            .child("Create my first template")
+                                            .on_click(
+                                                cx.listener(|this, _, _, cx| this.create(cx)),
+                                            ),
                                     )
-                                } else {
-                                    view.children(items.into_iter().map(|item| {
-                                        self.list_item(item.clone(), item == current, colors, cx)
-                                    }))
-                                }
-                            }),
-                    ),
+                                }),
+                            )
+                        } else {
+                            view.children(items.into_iter().map(|item| {
+                                self.list_item(item.clone(), item == current, colors, cx)
+                            }))
+                        }
+                    })),
             )
             .when_some(self.context.clone(), |view, (position, id)| {
                 view.child(list::drawn_context_menu(
@@ -1144,14 +1136,17 @@ impl TemplatesView {
                                         this.set_default(next, cx)
                                     }
                                 }))
-                                .a11y_press(cx, move |this, _, cx| {
-                                    let next = if is_default {
-                                        "".into()
-                                    } else {
-                                        default_id.clone()
-                                    };
-                                    this.set_default(next, cx)
-                                }),
+                                .a11y_press(
+                                    cx,
+                                    move |this, _, cx| {
+                                        let next = if is_default {
+                                            "".into()
+                                        } else {
+                                            default_id.clone()
+                                        };
+                                        this.set_default(next, cx)
+                                    },
+                                ),
                             )
                             .child(
                                 div()

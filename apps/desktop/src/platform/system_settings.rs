@@ -705,7 +705,5 @@ mod tests {
                 vec!["--profile".into(), "/tmp/p <1>".into()],
             ))
         );
-
-
     }
 }

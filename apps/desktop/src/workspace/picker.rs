@@ -6,8 +6,8 @@ use desktop_runtime::{
 };
 use gpui::{
     AnyElement, App, Context, Entity, EventEmitter, FocusHandle, Focusable, KeyDownEvent,
-    ListAlignment, ListState, MouseButton, Pixels, Render, SharedString, Subscription,
-    TextRun, Window, div, list, prelude::*, px, svg,
+    ListAlignment, ListState, MouseButton, Pixels, Render, SharedString, Subscription, TextRun,
+    Window, div, list, prelude::*, px, svg,
 };
 use serde_json::json;
 

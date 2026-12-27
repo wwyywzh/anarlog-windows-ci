@@ -213,22 +213,12 @@ pub fn window_size(content: Size<Pixels>, cx: &App) -> Size<Pixels> {
     content.map(|length| length * factor)
 }
 
-const WINDOW_CONTROLS_GUTTER: f32 = 84.;
-
-pub fn window_controls_gutter(cx: &App) -> Pixels {
-    if cfg!(target_os = "macos") {
-        px(WINDOW_CONTROLS_GUTTER / factor(cx))
-    } else {
-        px(8.)
-    }
+pub fn window_controls_gutter(_cx: &App) -> Pixels {
+    px(8.)
 }
 
-pub fn sidebar_min_width(cx: &App) -> Pixels {
-    if cfg!(target_os = "macos") {
-        (window_controls_gutter(cx) + px(200. - WINDOW_CONTROLS_GUTTER)).max(px(200.))
-    } else {
-        px(200.)
-    }
+pub fn sidebar_min_width(_cx: &App) -> Pixels {
+    px(200.)
 }
 
 pub fn window_controls_top(cx: &App) -> Pixels {

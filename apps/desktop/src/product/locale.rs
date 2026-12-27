@@ -196,7 +196,7 @@ fn resolve_time_locale(
 
 pub fn system_time_locale() -> Option<String> {
     resolve_time_locale(
-        cfg!(all(unix, not(target_os = "macos"))),
+        false,
         |name| std::env::var(name).ok(),
         sys_locale::get_locale,
     )

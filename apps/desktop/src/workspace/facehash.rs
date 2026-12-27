@@ -1,8 +1,6 @@
 use std::{cell::RefCell, collections::HashMap, f64::consts::PI, sync::Arc};
 
-use gpui::{
-    Hsla, ObjectFit, RenderImage, div, img, prelude::*, px, rgba,
-};
+use gpui::{Hsla, ObjectFit, RenderImage, div, img, prelude::*, px, rgba};
 
 use crate::ui::theme::radius;
 

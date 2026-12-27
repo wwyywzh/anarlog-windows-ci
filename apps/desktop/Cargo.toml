@@ -113,7 +113,7 @@ anlg-host = { workspace = true }
 anlg-http = { workspace = true }
 anlg-language = { workspace = true }
 anlg-listener-core = { workspace = true }
-anlg-listener2-core = { workspace = true }
+anlg-listener2-core = { workspace = true, features = ["directml"] }
 anlg-local-llm-core = { workspace = true }
 anlg-local-model = { workspace = true }
 anlg-local-stt-core = { workspace = true }
@@ -128,7 +128,7 @@ anlg-transcribe-speechanalyzer = { workspace = true }
 anlg-transcript = { workspace = true }
 anlg-transcription-core = { workspace = true }
 anyhow = { workspace = true }
-arboard = { version = "=3.6.1", features = ["wayland-data-control"] }
+arboard = "=3.6.1"
 base64 = { workspace = true }
 chrono = { workspace = true }
 chrono-tz = { workspace = true }
@@ -156,7 +156,7 @@ ractor = { workspace = true }
 raw-window-handle = "0.6"
 regex = { workspace = true }
 reqwest = { workspace = true, features = ["json", "stream", "form"] }
-rfd = { version = "=0.16.0", default-features = false, features = ["common-controls-v6", "xdg-portal", "wayland", "async-std"] }
+rfd = { version = "=0.16.0", default-features = false, features = ["common-controls-v6"] }
 rodio = { workspace = true }
 rsa = { workspace = true }
 same-file = "1"
@@ -170,11 +170,18 @@ tokio = { workspace = true, features = ["rt-multi-thread", "sync", "time", "macr
 tokio-util = { workspace = true }
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true, features = ["env-filter"] }
-tray-icon = { version = "=0.27.0", default-features = false, features = ["libappindicator"] }
+tray-icon = { version = "=0.27.0", default-features = false }
 unicode-segmentation = "=1.13.2"
-unicode-width = "=0.2.2"
 url = { workspace = true }
 uuid = { workspace = true, features = ["v4", "v7"] }
+
+anlg-notification-windows = { path = "../../crates/notification-windows", package = "notification-windows" }
+anlg-transcribe-whisper-local = { workspace = true }
+anlg-whisper-local = { workspace = true }
+axum = { workspace = true }
+libloading = "0.8.9"
+windows = { version = "=0.62.2", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_Security", "Win32_System_Com", "Win32_System_Console", "Win32_System_Ole", "Win32_System_Pipes", "Win32_System_StationsAndDesktops", "Win32_System_Threading", "Win32_System_Variant", "Win32_UI_Accessibility", "Win32_UI_HiDpi", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+windows-registry = "0.6.1"
 
 [[test]]
 name = "screens"
@@ -191,13 +198,3 @@ raw-window-handle = "0.6"
 tempfile = { workspace = true }
 tokio-tungstenite = { workspace = true }
 wiremock = { workspace = true }
-
-[target.'cfg(target_os = "windows")'.dependencies]
-anlg-listener2-core = { workspace = true, features = ["directml"] }
-anlg-notification-windows = { path = "../../crates/notification-windows", package = "notification-windows" }
-anlg-transcribe-whisper-local = { workspace = true }
-anlg-whisper-local = { workspace = true }
-axum = { workspace = true }
-libloading = "0.8.9"
-windows = { version = "=0.62.2", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_Security", "Win32_System_Com", "Win32_System_Console", "Win32_System_Ole", "Win32_System_Pipes", "Win32_System_StationsAndDesktops", "Win32_System_Threading", "Win32_System_Variant", "Win32_UI_Accessibility", "Win32_UI_HiDpi", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
-windows-registry = "0.6.1"

@@ -1131,4 +1131,3 @@ fn template_route_writes_keep_stored_json_and_settings_consistent() {
         runtime.shutdown().await.unwrap();
     });
 }
-

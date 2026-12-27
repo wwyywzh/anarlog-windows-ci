@@ -23,7 +23,6 @@ pub fn validate(text: &str) -> Result<()> {
 
 pub struct NativeInsertion;
 
-#[cfg(target_os = "windows")]
 mod windows;
 
 #[cfg(test)]

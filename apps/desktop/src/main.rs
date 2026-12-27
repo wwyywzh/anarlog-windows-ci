@@ -1,4 +1,4 @@
-#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+#![windows_subsystem = "windows"]
 
 use std::path::PathBuf;
 
@@ -80,7 +80,6 @@ fn main() -> anyhow::Result<()> {
         .with(tracing_subscriber::fmt::layer().with_filter(fmt_filter))
         .init();
     let events = NativeEvents::default();
-    #[cfg(target_os = "windows")]
     let Some(instance) = desktop_gpui::platform::single_instance::claim(&storage.root, &[], {
         let events = events.clone();
         move |urls| events.relaunched(urls)
@@ -204,14 +203,7 @@ fn main() -> anyhow::Result<()> {
                                         .ok()
                                 })
                                 .unwrap_or(false);
-                            events.sync_menus(
-                                &mut handles,
-                                MenuState {
-                                    fullscreen,
-                                    locale,
-                                },
-                                cx,
-                            );
+                            events.sync_menus(&mut handles, MenuState { fullscreen, locale }, cx);
                             events.poll(&mut handles, &tray, main, cx);
                             false
                         });
@@ -229,7 +221,6 @@ fn main() -> anyhow::Result<()> {
         }
         cx.activate(true);
     });
-    #[cfg(target_os = "windows")]
     drop(instance);
     desktop_gpui::platform::windows::run_requested_restart()?;
     Ok(())

@@ -367,7 +367,7 @@ impl WorkspaceView {
         window: &Window,
         cx: &mut Context<Self>,
     ) -> Option<gpui::Div> {
-        if !self.has_toolbar() || (!with_control && !cfg!(target_os = "macos")) {
+        if !self.has_toolbar() || !with_control {
             return None;
         }
         let gutter = if with_control {

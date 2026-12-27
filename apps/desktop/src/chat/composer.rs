@@ -524,9 +524,7 @@ impl Composer {
         let key = event.keystroke.key.as_str();
         let modifiers = event.keystroke.modifiers;
         let secondary = modifiers.secondary(cx);
-        let macos = cfg!(target_os = "macos");
-        let line = macos && modifiers.platform;
-        let word = modifiers.alt || (!macos && modifiers.control);
+        let word = modifiers.alt || modifiers.control;
         if let Some(caret) = &self.caret {
             Caret::reset_entity(caret, cx);
         }
@@ -595,12 +593,6 @@ impl Composer {
                 self.refresh(cx);
                 true
             }
-            "left" | "right" if line => {
-                if let Some(target) = self.line_edge(key == "right") {
-                    self.move_to(target, shift, cx);
-                }
-                true
-            }
             "home" | "end" => {
                 if let Some(target) = self.line_edge(key == "end") {
                     self.move_to(target, shift, cx);
@@ -613,19 +605,6 @@ impl Composer {
             }
             "left" | "right" => {
                 self.apply(|model| model.move_grapheme(key == "right", shift), cx);
-                true
-            }
-            "backspace" if line => {
-                if self.model.selection.is_empty()
-                    && let Some(start) = self.line_edge(false)
-                {
-                    let head = self.model.selection.head;
-                    self.model.select(Selection {
-                        anchor: head,
-                        head: start,
-                    });
-                }
-                self.apply(|model| model.replace(model.selection.range(), ""), cx);
                 true
             }
             "backspace" | "delete" if word => {
@@ -661,7 +640,7 @@ impl Composer {
                 self.apply(EditorModel::undo, cx);
                 true
             }
-            "y" if secondary && !cfg!(target_os = "macos") => {
+            "y" if secondary => {
                 self.apply(EditorModel::redo, cx);
                 true
             }
@@ -1803,7 +1782,6 @@ mod tests {
         composer.read_with(cx, |composer, _| assert!(!composer.has_content()));
     }
 
-    #[cfg(not(target_os = "macos"))]
     #[gpui::test]
     fn control_moves_and_deletes_one_word_in_the_composer(cx: &mut gpui::TestAppContext) {
         cx.executor().allow_parking();

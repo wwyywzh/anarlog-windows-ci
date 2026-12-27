@@ -77,11 +77,6 @@ const ICONS: &[(&str, &[u8])] = &[
     ("StarIconFilled", include_bytes!("icons/StarIconFilled.svg")),
 ];
 
-const IMAGES: &[(&str, &[u8])] = &[(
-    "AppleCalendar.png",
-    include_bytes!("icons/AppleCalendar.png"),
-)];
-
 macro_rules! meeting_platforms {
     ($($file:literal),* $(,)?) => {
         const MEETING_PLATFORMS: &[(&str, &[u8])] = &[
@@ -129,11 +124,6 @@ impl AssetSource for Assets {
         {
             return Ok(Some(Cow::Borrowed(bytes)));
         }
-        if let Some(name) = path.strip_prefix("workspace/")
-            && let Some((_, bytes)) = IMAGES.iter().find(|(key, _)| *key == name)
-        {
-            return Ok(Some(Cow::Borrowed(bytes)));
-        }
         if let Some(name) = path.strip_prefix("workspace/meeting-platforms/")
             && let Some((_, bytes)) = MEETING_PLATFORMS.iter().find(|(key, _)| *key == name)
         {
@@ -160,11 +150,6 @@ impl AssetSource for Assets {
             ICONS
                 .iter()
                 .map(|(name, _)| format!("workspace/{name}.svg").into()),
-        );
-        paths.extend(
-            IMAGES
-                .iter()
-                .map(|(name, _)| format!("workspace/{name}").into()),
         );
         paths.extend(
             MEETING_PLATFORMS

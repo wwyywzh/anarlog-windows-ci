@@ -176,7 +176,6 @@ impl WindowIdentity {
     }
 }
 
-
 pub fn configure_floating_panel(window: &Window) {
     win32::configure_floating_panel(window);
 }
@@ -357,15 +356,14 @@ pub fn title_bar_double_click(event: &gpui::MouseDownEvent, window: &Window) -> 
 
 pub fn title_area() -> gpui::Div {
     use gpui::prelude::*;
-    gpui::div()
-        .flex_1()
-        .min_w_0()
-        .h_full()
-        .on_mouse_down(gpui::MouseButton::Left, |event, window, cx| {
+    gpui::div().flex_1().min_w_0().h_full().on_mouse_down(
+        gpui::MouseButton::Left,
+        |event, window, cx| {
             if title_bar_double_click(event, window) {
                 cx.stop_propagation();
             }
-        })
+        },
+    )
 }
 
 pub fn title_bar_space() -> Option<gpui::Div> {
@@ -1116,7 +1114,6 @@ mod tests {
         );
         assert!(restore(saved, 0.0, 1.0, &[screen]).is_err());
     }
-
 
     #[test]
     fn restored_recording_controls_stay_visible_after_a_display_shrinks() {

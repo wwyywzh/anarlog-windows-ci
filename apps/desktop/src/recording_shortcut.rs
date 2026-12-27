@@ -1410,11 +1410,7 @@ mod tests {
         }
         assert!(validate("Control+Alt+KeyR").is_ok());
         assert!(validate("CommandOrControl+Shift+KeyR").is_ok());
-        let platform_equiv = if cfg!(target_os = "macos") {
-            "Shift+Super+KeyR"
-        } else {
-            "Control+Shift+KeyR"
-        };
+        let platform_equiv = "Control+Shift+KeyR";
         assert!(hotkeys_conflict(
             "CommandOrControl+Shift+KeyR",
             platform_equiv

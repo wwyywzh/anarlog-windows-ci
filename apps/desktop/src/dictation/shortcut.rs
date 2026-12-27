@@ -300,8 +300,6 @@ impl NativePort {
             );
         }
     }
-
-
 }
 
 impl Shortcuts for NativePort {

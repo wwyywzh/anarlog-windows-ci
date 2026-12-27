@@ -212,12 +212,8 @@ pub fn icon(name: &str, size: f32, color: Hsla) -> gpui::Svg {
         .text_color(color)
 }
 
-pub fn header_height(cx: &gpui::App) -> gpui::Pixels {
-    if cfg!(target_os = "macos") {
-        crate::zoom::title_bar_height(cx)
-    } else {
-        px(46.)
-    }
+pub fn header_height(_cx: &gpui::App) -> gpui::Pixels {
+    px(46.)
 }
 
 pub fn sidebar_header(

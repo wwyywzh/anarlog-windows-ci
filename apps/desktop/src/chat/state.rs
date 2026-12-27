@@ -265,7 +265,10 @@ mod tests {
         let id = SessionId("a".into());
         let current = context_session(None, &Route::Session(id.clone()));
         assert_eq!(current, Some(id.clone()));
-        assert_eq!(context_session(current.clone(), &Route::Templates), Some(id));
+        assert_eq!(
+            context_session(current.clone(), &Route::Templates),
+            Some(id)
+        );
         assert_eq!(context_session(current, &Route::Home), None);
     }
 

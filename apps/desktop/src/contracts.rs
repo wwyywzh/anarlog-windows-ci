@@ -1,8 +1,6 @@
 use std::sync::Arc;
 
-use desktop_runtime::{
-    AttachmentId, DocumentSnapshot, RuntimeHandle, ServiceError, SessionId,
-};
+use desktop_runtime::{AttachmentId, DocumentSnapshot, RuntimeHandle, ServiceError, SessionId};
 use gpui::FocusHandle;
 
 #[derive(Clone)]

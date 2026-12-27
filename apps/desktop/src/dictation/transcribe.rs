@@ -88,7 +88,7 @@ pub fn choose(selected: Selected, fallback: Option<Target>, locale: &str) -> Res
     })
 }
 
-const LOCAL_AVAILABLE: bool = cfg!(all(target_os = "macos", target_arch = "aarch64"));
+const LOCAL_AVAILABLE: bool = false;
 
 fn language_provider(provider: &str) -> &str {
     match provider {

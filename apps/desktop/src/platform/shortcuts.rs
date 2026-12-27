@@ -393,6 +393,4 @@ mod tests {
         shortcuts.set_capturing(false).unwrap();
         assert_eq!(shortcuts.adapter.0.len(), 1);
     }
-
-
 }

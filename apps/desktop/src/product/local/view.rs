@@ -340,9 +340,8 @@ impl LocalSettingsView {
     }
 }
 
-fn permission_action(id: &str, detail: &str, granted: bool) -> &'static str {
-    let denied = cfg!(target_os = "macos") && detail != crate::platform::permissions::NOT_REQUESTED;
-    if granted || denied || id == "accessibility" {
+fn permission_action(id: &str, _detail: &str, granted: bool) -> &'static str {
+    if granted || id == "accessibility" {
         "settings"
     } else {
         "request"
@@ -448,9 +447,7 @@ impl LocalSettingsView {
                             })
                             .when_some(operation.filter(|_| !busy), |view, operation| {
                                 view.cursor_pointer().on_click(cx.listener(
-                                    move |this, _, _, cx| {
-                                        this.choose(operation.clone(), cx)
-                                    },
+                                    move |this, _, _, cx| this.choose(operation.clone(), cx),
                                 ))
                             }),
                     ),
@@ -486,17 +483,7 @@ impl LocalSettingsView {
                 .flatten()
                 .collect(),
         );
-        div()
-            .flex()
-            .flex_col()
-            .gap_8()
-            .child(audio)
-            .when(cfg!(target_os = "macos"), |view| {
-                view.children(card(
-                    "accessibility-permission",
-                    row("accessibility", cx).into_iter().collect(),
-                ))
-            })
+        div().flex().flex_col().gap_8().child(audio)
     }
 }
 
@@ -917,11 +904,6 @@ mod tests {
 
     #[test]
     fn a_denied_permission_opens_system_settings_instead_of_a_prompt_that_cannot_show() {
-        let expected = if cfg!(target_os = "macos") {
-            "settings"
-        } else {
-            "request"
-        };
         for (id, denied) in [
             ("microphone", "Microphone access denied in System Settings"),
             (
@@ -929,7 +911,7 @@ mod tests {
                 "Enable Screen Recording for Anarlog in System Settings",
             ),
         ] {
-            assert_eq!(super::permission_action(id, denied, false), expected);
+            assert_eq!(super::permission_action(id, denied, false), "request");
             assert_eq!(
                 super::permission_action(id, NOT_REQUESTED, false),
                 "request"
@@ -1028,11 +1010,7 @@ mod tests {
 
     #[test]
     fn permissions_idle_polling_skips_redraws_until_a_grant_changes() {
-        let (id, title) = if cfg!(target_os = "macos") {
-            ("screen_recording", "Screen recording (optional)")
-        } else {
-            ("microphone", "Microphone")
-        };
+        let (id, title) = ("microphone", "Microphone");
         let make_panel = |detail: &str| Panel {
             scope: Scope::default(),
             status: "".into(),

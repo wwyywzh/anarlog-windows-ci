@@ -227,7 +227,7 @@ impl MeetingHost {
                     display_id,
                     titlebar: None,
                     focus: false,
-                    show: !cfg!(target_os = "macos"),
+                    show: true,
                     kind: WindowKind::PopUp,
                     is_movable: true,
                     is_resizable: false,

@@ -269,7 +269,7 @@ impl WorkspaceView {
         };
         let minimum = crate::zoom::set_min_width(window, px(MAIN_MIN_WIDTH + column), cx);
         let minimum = f32::from(minimum) * factor;
-        let placement = floating_placement(window, cx).filter(|_| !cfg!(target_os = "linux"));
+        let placement = floating_placement(window, cx);
         let viewport = window.viewport_size();
         let width = f32::from(viewport.width) * factor;
         let current = state.pending.unwrap_or(Span {

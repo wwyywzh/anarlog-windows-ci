@@ -1,5 +1,5 @@
 use gpui::{
-    AnyElement, Context, Div, Focusable, Hsla, KeyDownEvent, SharedString, Window, deferred, div,
+    AnyElement, Context, Div, Focusable, KeyDownEvent, SharedString, Window, deferred, div,
     prelude::*, px,
 };
 use serde_json::json;
@@ -8,10 +8,7 @@ use crate::{
     application::toasts,
     dictation::controller::Phase,
     i18n,
-    ui::{
-        components::floating,
-        theme::{Theme, inset, radius, theme},
-    },
+    ui::theme::{Theme, radius, theme},
 };
 
 use super::{
@@ -73,7 +70,6 @@ fn tildify_path_in(path: &str, home: Option<&std::path::Path>) -> String {
 impl PreferencesView {
     pub(super) fn general(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let colors = theme(window);
-        let macos = cfg!(target_os = "macos");
         let main = self.text("ai_language");
         let main_base = locale::base_code(&main);
         let main_value = locale::LANGUAGES
@@ -113,26 +109,9 @@ impl PreferencesView {
             &colors,
             cx,
         )];
-        if macos {
-            system.push(self.grouped_switch_row(
-                "show_app_in_dock",
-                i18n::t_resolved("Show in Dock", cx),
-                None,
-                true,
-                &colors,
-                cx,
-            ));
-        }
         system.push(self.grouped_switch_row(
             "show_tray_icon",
-            i18n::t_resolved(
-                if macos {
-                    "Show in menu bar"
-                } else {
-                    "Show in system tray"
-                },
-                cx,
-            ),
+            i18n::t_resolved("Show in system tray", cx),
             None,
             true,
             &colors,
@@ -281,7 +260,7 @@ impl PreferencesView {
                 cx,
             ),
         ];
-        let mut about = vec![(
+        let about = vec![(
             controls::setting_row(
                 format!("Anarlog {}", crate::platform::package::VERSION),
                 None,
@@ -292,9 +271,6 @@ impl PreferencesView {
             .into_any_element(),
             None,
         )];
-        if cfg!(target_os = "linux") {
-            about.extend(self.menu_items(&colors, cx));
-        }
         page(32.)
             .child(
                 controls::settings_group("general-settings", system, &colors)
@@ -347,9 +323,6 @@ impl PreferencesView {
                                     ],
                                     &colors,
                                 ))
-                                .when(macos, |view| {
-                                    view.child(self.app_icons(&colors, window, cx))
-                                })
                         }),
                     )),
             )
@@ -359,55 +332,6 @@ impl PreferencesView {
                     .child(controls::settings_group("about-settings", about, &colors)),
             )
             .into_any_element()
-    }
-
-    fn menu_items(
-        &self,
-        colors: &Theme,
-        cx: &Context<Self>,
-    ) -> Vec<(AnyElement, Option<controls::Handler>)> {
-        let open = i18n::t_resolved("Open", cx);
-        let quit = i18n::t_resolved("Quit", cx);
-        [
-            ("Documentation", "https://docs.anarlog.so"),
-            ("Report a Bug", "https://anarlog.so/discord"),
-            ("Suggest a Feature", "https://anarlog.so/discord"),
-        ]
-        .map(|(label, url)| {
-            setting_row(
-                i18n::t_resolved(label, cx),
-                None,
-                false,
-                controls::text_button(
-                    SharedString::from(format!("settings-help:{label}")),
-                    open.text,
-                    true,
-                    colors,
-                    Some(Box::new(move |_, _, cx| cx.open_url(url))),
-                )
-                .a11y_language(open.locale),
-                colors,
-            )
-        })
-        .into_iter()
-        .chain([setting_row(
-            i18n::t_resolved("Quit Anarlog", cx),
-            None,
-            false,
-            controls::outline_button(
-                "settings-quit",
-                quit.text,
-                true,
-                colors,
-                Some(Box::new(|_, window, cx| {
-                    window.dispatch_action(Box::new(crate::native_events::Quit), cx)
-                })),
-            )
-            .a11y_language(quit.locale),
-            colors,
-        )])
-        .map(|row| (row.into_any_element(), None))
-        .collect()
     }
 
     fn spoken_languages(&self, colors: &Theme, window: &Window, cx: &mut Context<Self>) -> Div {
@@ -886,159 +810,6 @@ impl PreferencesView {
         .detach();
     }
 
-    fn app_icons(&self, colors: &Theme, window: &Window, cx: &mut Context<Self>) -> Div {
-        const OPTIONS: [(&str, &str); 10] = [
-            ("default", "Default"),
-            ("stable", "Production"),
-            ("anagram", "Anagram"),
-            ("dev", "Blueprint"),
-            ("staging", "Sketch"),
-            ("journal", "Field Journal"),
-            ("notepad", "Notepad"),
-            ("stone", "Stone"),
-            ("typewriter-key", "Typewriter Key"),
-            ("walnut", "Walnut"),
-        ];
-        let pro = true;
-        let stored = self.text("app_icon");
-        let default = crate::platform::system_settings::DEFAULT_ICON;
-        fn resolve(value: &'static str) -> &'static str {
-            if value == "default" {
-                crate::platform::system_settings::DEFAULT_ICON
-            } else {
-                value
-            }
-        }
-        let current = OPTIONS
-            .iter()
-            .find(|(value, _)| *value == stored)
-            .map_or(default, |(value, _)| resolve(value));
-        let dark = matches!(
-            window.appearance(),
-            gpui::WindowAppearance::Dark | gpui::WindowAppearance::VibrantDark
-        );
-        let sky = |light: u32, dark_color: u32, alpha: f32| {
-            Hsla::from(gpui::rgb(if dark { dark_color } else { light })).opacity(alpha)
-        };
-        let writable = self.writable("app_icon");
-        div()
-            .flex()
-            .flex_col()
-            .gap_4()
-            .child(section_title(i18n::t_resolved("App icon", cx)))
-            .child(
-                div().flex().flex_wrap().gap_3().children(
-                    OPTIONS
-                        .into_iter()
-                        .filter(|(value, _)| *value == "default" || *value != default)
-                        .map(|(value, _)| {
-                            let name = resolve(value);
-                            let selected = name == current;
-                            let locked = !pro && !selected;
-                            let preview =
-                                if matches!(name, "stable" | "anagram" | "dev" | "staging") {
-                                    format!(
-                                        "product/app-icons/{name}-{}.png",
-                                        if dark { "dark" } else { "light" }
-                                    )
-                                } else {
-                                    format!("product/app-icons/{name}.png")
-                                };
-                            div()
-                                .id(SharedString::from(format!("app-icon-{value}")))
-                                .a11y_radio(name.to_owned(), selected)
-                                .a11y_language(i18n::SOURCE_LOCALE)
-                                .group(SharedString::from(format!("app-icon-{value}")))
-                                .relative()
-                                .p(px(2.))
-                                .pb(px(10.))
-                                .cursor_pointer()
-                                .when(selected, |view| {
-                                    view.child(
-                                        div()
-                                            .absolute()
-                                            .bottom(px(2.))
-                                            .left(px(11.))
-                                            .w(px(56.))
-                                            .h(px(16.))
-                                            .rounded(radius::FULL)
-                                            .shadow(vec![gpui::BoxShadow {
-                                                color: sky(0x38bdf8, 0x7dd3fc, 0.6),
-                                                offset: gpui::point(px(0.), px(0.)),
-                                                blur_radius: px(12.),
-                                                spread_radius: px(0.),
-                                                inset: false,
-                                            }]),
-                                    )
-                                    .child(
-                                        div()
-                                            .absolute()
-                                            .bottom(px(6.))
-                                            .left(px(23.))
-                                            .w(px(32.))
-                                            .h(px(6.))
-                                            .rounded(radius::FULL)
-                                            .shadow(vec![gpui::BoxShadow {
-                                                color: sky(0x7dd3fc, 0xbae6fd, 0.9),
-                                                offset: gpui::point(px(0.), px(0.)),
-                                                blur_radius: px(3.),
-                                                spread_radius: px(0.),
-                                                inset: false,
-                                            }]),
-                                    )
-                                })
-                                .child(
-                                    div()
-                                        .relative()
-                                        .size(px(64.))
-                                        .when(selected, |view| view.top(px(-6.)))
-                                        .flex()
-                                        .items_center()
-                                        .justify_center()
-                                        .rounded(radius::XL)
-                                        .overflow_hidden()
-                                        .child(
-                                            gpui::img(SharedString::from(preview))
-                                                .flex_shrink_0()
-                                                .size(px(74.24))
-                                                .group_hover(
-                                                    SharedString::from(format!("app-icon-{value}")),
-                                                    |style| style.size(px(77.44)),
-                                                ),
-                                        ),
-                                )
-                                .when(locked, |view| {
-                                    view.child(
-                                        div()
-                                            .absolute()
-                                            .right(px(4.))
-                                            .bottom(px(12.))
-                                            .size(px(20.))
-                                            .flex()
-                                            .items_center()
-                                            .justify_center()
-                                            .rounded(radius::FULL)
-                                            .border_1()
-                                            .border_color(colors.border)
-                                            .bg(colors.background)
-                                            .shadow_xs()
-                                            .child(controls::icon(
-                                                "product/LockPasswordIcon.svg",
-                                                12.,
-                                                colors.muted_foreground,
-                                            )),
-                                    )
-                                })
-                                .on_click(cx.listener(move |this, _, _, cx| {
-                                    if writable {
-                                        this.set("app_icon", json!(value), cx);
-                                    }
-                                }))
-                        }),
-                ),
-            )
-    }
-
     pub(super) fn notifications(
         &mut self,
         window: &mut Window,
@@ -1050,8 +821,6 @@ impl PreferencesView {
             sound @ ("ready" | "success" | "chime" | "sparkle" | "bloom") => sound.to_owned(),
             _ => "ready".to_owned(),
         };
-        let bounce = !cfg!(target_os = "macos") || self.flag("show_app_in_dock");
-        let detect = self.flag("notification_detect");
         let mut rows = vec![
             self.grouped_inverted_switch_row(
                 "notification_disabled",
@@ -1146,337 +915,21 @@ impl PreferencesView {
             .child(controls::disclosure_section(
                 self.advanced_toggle(&colors, cx),
                 self.advanced_open().then(|| {
-                    div()
-                        .flex()
-                        .flex_col()
-                        .gap_6()
-                        .when(bounce, |view| {
-                            view.child(self.switch_row(
-                                "notification_bounce",
-                                i18n::t_resolved("Bounce the app icon", cx),
-                                None,
-                                enabled,
-                                &colors,
-                                cx,
-                            ))
-                        })
-                        .when(cfg!(target_os = "macos"), |view| {
-                            view.child(self.switch_row(
-                                "respect_dnd",
-                                i18n::t_resolved("Stay quiet during Do Not Disturb", cx),
-                                None,
-                                enabled && (self.flag("notification_event") || detect),
-                                &colors,
-                                cx,
-                            ))
-                        })
+                    div().flex().flex_col().gap_6().child(self.switch_row(
+                        "notification_bounce",
+                        i18n::t_resolved("Bounce the app icon", cx),
+                        None,
+                        enabled,
+                        &colors,
+                        cx,
+                    ))
                 }),
             ))
             .into_any_element()
     }
 
-    fn detection_settings(
-        &self,
-        enabled: bool,
-        colors: &Theme,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> gpui::Stateful<Div> {
-        let threshold = self
-            .value("mic_active_threshold")
-            .as_f64()
-            .map(|value| (value as i64).to_string())
-            .unwrap_or_default();
-        let delay = setting_row(
-            i18n::t_resolved("Ask after the microphone is in use for", cx),
-            None,
-            true,
-            self.dropdown_select(
-                "mic_active_threshold",
-                [
-                    ("5", i18n::t_resolved("5 sec", cx)),
-                    ("10", i18n::t_resolved("10 sec", cx)),
-                    ("15", i18n::t_resolved("15 sec", cx)),
-                    ("30", i18n::t_resolved("30 sec", cx)),
-                    ("60", i18n::t_resolved("1 min", cx)),
-                    ("120", i18n::t_resolved("2 min", cx)),
-                ]
-                .into_iter()
-                .map(|(value, label)| SelectOption::localized(value, label))
-                .collect(),
-                &threshold,
-                i18n::LocalizedText::english(""),
-                enabled && self.writable("mic_active_threshold"),
-                false,
-                controls::CONTROL_WIDTH,
-                |this, value, cx| {
-                    if let Ok(seconds) = value.parse::<u64>() {
-                        this.set("mic_active_threshold", json!(seconds), cx)
-                    }
-                },
-                window,
-                cx,
-            ),
-            colors,
-        );
-        let ignored = div()
-            .w_full()
-            .flex()
-            .flex_col()
-            .gap_3()
-            .when(!enabled, |view| view.opacity(0.5))
-            .child({
-                let exclude_label = i18n::t_resolved("Apps to ignore", cx);
-                div()
-                    .id("exclude-apps-label")
-                    .a11y_text(exclude_label.text)
-                    .a11y_language(exclude_label.locale)
-                    .text_sm()
-                    .font_weight(crate::ui::theme::MEDIUM)
-                    .child(exclude_label.text)
-            })
-            .child(self.excluded_apps(enabled, colors, window, cx));
-        controls::settings_group(
-            "detection-settings",
-            [
-                (delay.into_any_element(), None),
-                (ignored.into_any_element(), None),
-            ],
-            colors,
-        )
-    }
-
-    fn excluded_apps(
-        &self,
-        enabled: bool,
-        colors: &Theme,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Div {
-        use crate::meeting::automation::detect;
-        const MENU: &str = "excluded-apps";
-        let installed = crate::meeting::automation::installed_apps(cx);
-        let ignored = detect::parse_ids(&self.text("ignored_platforms"));
-        let included = detect::parse_ids(&self.text("included_platforms"));
-        let writable =
-            enabled && self.writable("ignored_platforms") && self.writable("included_platforms");
-        self.close_disabled_menu(MENU, writable, window, cx);
-        let open = writable && self.menu == Some(MENU);
-        let name = |id: &str| {
-            installed
-                .iter()
-                .find(|app| app.id == id)
-                .map_or_else(|| id.to_owned(), |app| app.name.clone())
-        };
-        let default_badge = i18n::t_resolved("(default)", cx);
-        let search_apps = i18n::t_resolved("Search installed apps...", cx);
-        let no_apps = i18n::t_resolved("No apps found.", cx);
-        let badges = detect::excluded_ids(&installed, &ignored, &included)
-            .into_iter()
-            .enumerate()
-            .map(|(index, id)| {
-                let default = detect::DEFAULT_IGNORED.contains(&id.as_str());
-                let text = if default {
-                    colors.muted_foreground
-                } else {
-                    colors.secondary_foreground
-                };
-                let (remove_label, remove_locale) =
-                    i18n::tf_resolved("Remove {0}", &[("0", &name(&id))], cx);
-                div()
-                    .flex()
-                    .items_center()
-                    .gap_1()
-                    .px_2()
-                    .py(px(2.))
-                    .rounded(radius::FULL)
-                    .border_1()
-                    .border_color(gpui::transparent_black())
-                    .bg(if default { colors.accent } else { colors.muted })
-                    .text_xs()
-                    .line_height(px(16.))
-                    .font_weight(gpui::FontWeight::SEMIBOLD)
-                    .text_color(text)
-                    .child(name(&id))
-                    .when(default, |view| {
-                        view.child(
-                            div()
-                                .text_size(px(10.))
-                                .opacity(0.7)
-                                .child(default_badge.text),
-                        )
-                    })
-                    .child(i18n::locale_scope(
-                        ("locale:excluded-app-remove", index),
-                        remove_locale,
-                        div()
-                            .id(("excluded-app-remove", index))
-                            .a11y_button(remove_label)
-                            .a11y_disabled(!writable)
-                            .ml(px(2.))
-                            .size(px(12.))
-                            .flex()
-                            .items_center()
-                            .justify_center()
-                            .cursor_pointer()
-                            .child(controls::icon("chat/XIcon.svg", 10., text))
-                            .when(writable, |view| {
-                                view.on_click(cx.listener(move |this, _, _, cx| {
-                                    cx.stop_propagation();
-                                    this.toggle_excluded(&id, cx);
-                                }))
-                            }),
-                    ))
-            });
-        let trigger = div()
-            .id(MENU)
-            .role(gpui::Role::ComboBox)
-            .aria_label(search_apps.text)
-            .aria_expanded(open)
-            .a11y_disabled_language(!writable, search_apps.locale)
-            .min_h(px(38.))
-            .w_full()
-            .p_2()
-            .flex()
-            .flex_wrap()
-            .items_center()
-            .gap_2()
-            .rounded(radius::WRAPPING_FIELD)
-            .border_1()
-            .border_color(colors.border)
-            .cursor_text()
-            .children(badges)
-            .child(
-                div()
-                    .text_sm()
-                    .text_color(colors.muted_foreground)
-                    .child(search_apps.text),
-            )
-            .when(writable, |view| {
-                view.on_click(cx.listener(move |this, _, _, cx| {
-                    this.menu = Some(MENU);
-                    this.menu_search.update(cx, |search, cx| {
-                        search.set_placeholder(search_apps.text);
-                        search.set_text(String::new(), cx);
-                    });
-                    cx.notify();
-                }))
-            });
-        let menu = open.then(|| {
-            let query = self.menu_search.read(cx).buffer.text.clone();
-            let apps = detect::excludable(&installed, &ignored, &included, &query);
-            let empty = apps.is_empty();
-            let options_height = px(250.).min(window.viewport_size().height - px(72.));
-            let ring = floating::ring(*colors)
-                .debug_selector(|| "excluded-apps-menu".into())
-                .mt_1()
-                .occlude();
-            ring.child(
-                floating::panel(*colors)
-                    .overflow_hidden()
-                    .child(
-                        div()
-                            .h(px(40.))
-                            .px_3()
-                            .flex()
-                            .items_center()
-                            .gap_2()
-                            .border_b_1()
-                            .border_color(colors.border)
-                            .text_sm()
-                            .child(controls::icon(
-                                "Search01Icon.svg",
-                                16.,
-                                colors.foreground.opacity(0.5),
-                            ))
-                            .child(div().flex_1().h(px(20.)).child(self.menu_search.clone())),
-                    )
-                    .when(empty, |view| {
-                        view.child(
-                            div().py_6().flex().justify_center().child(
-                                div()
-                                    .id("no-excluded-apps")
-                                    .a11y_text(no_apps.text)
-                                    .a11y_language(no_apps.locale)
-                                    .px_2()
-                                    .py(px(6.))
-                                    .text_sm()
-                                    .text_color(colors.muted_foreground)
-                                    .child(no_apps.text),
-                            ),
-                        )
-                    })
-                    .when(!empty, |view| {
-                        view.child(
-                            div()
-                                .id("excluded-apps-options")
-                                .w_0()
-                                .min_w_full()
-                                .max_h(options_height)
-                                .overflow_y_scroll()
-                                .p(inset::MENU)
-                                .flex()
-                                .flex_col()
-                                .children(apps.into_iter().enumerate().map(|(index, app)| {
-                                    let hover = colors.accent;
-                                    div()
-                                        .id(("excluded-app-option", index))
-                                        .a11y_option(app.name.clone(), false)
-                                        .px_3()
-                                        .py(px(6.))
-                                        .flex()
-                                        .items_center()
-                                        .gap_2()
-                                        .rounded(floating::inner_radius(inset::MENU))
-                                        .text_sm()
-                                        .cursor_pointer()
-                                        .hover(move |style| style.bg(hover))
-                                        .child(
-                                            div()
-                                                .flex_1()
-                                                .min_w_0()
-                                                .truncate()
-                                                .child(app.name.clone()),
-                                        )
-                                        .on_click(cx.listener(move |this, _, _, cx| {
-                                            this.toggle_excluded(&app.id, cx)
-                                        }))
-                                })),
-                        )
-                    }),
-            )
-        });
-        div()
-            .relative()
-            .w_full()
-            .child(trigger)
-            .child(controls::dropdown_focusing(
-                "excluded-apps-menu",
-                menu,
-                false,
-                Some(self.menu_search.read(cx).focus_handle(cx)),
-                |this: &mut Self| this.menu = None,
-                window,
-                cx,
-            ))
-    }
-
-    fn toggle_excluded(&mut self, id: &str, cx: &mut Context<Self>) {
-        use crate::meeting::automation::detect;
-        let (ignored, included) = detect::toggle_excluded(
-            id,
-            &detect::parse_ids(&self.text("ignored_platforms")),
-            &detect::parse_ids(&self.text("included_platforms")),
-        );
-        self.menu = None;
-        self.set("ignored_platforms", json!(json!(ignored).to_string()), cx);
-        self.set("included_platforms", json!(json!(included).to_string()), cx);
-    }
-
     pub(super) fn meetings(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let colors = theme(window);
-        let macos = cfg!(target_os = "macos");
-        let windows = cfg!(target_os = "windows");
         let notify = !self.flag("notification_disabled");
         let detect = self.flag("notification_detect");
         let automatic = self.flag("auto_start_scheduled_meetings");
@@ -1496,21 +949,6 @@ impl PreferencesView {
         };
         let section = |title, group| div().child(section_title(title).mb_4()).child(group);
         let mut recording = Vec::new();
-        if !windows {
-            recording.push(self.grouped_switch_row(
-                "notification_detect",
-                i18n::t_resolved("Ask to record when a call starts", cx),
-                (!notify).then(|| {
-                    i18n::t(
-                        "Turn on notifications in Notifications to get this prompt.",
-                        cx,
-                    )
-                }),
-                notify,
-                &colors,
-                cx,
-            ));
-        }
         recording.push(self.grouped_switch_row(
             "auto_start_open_note",
             i18n::t_resolved("Record calls automatically in new notes", cx),
@@ -1519,16 +957,6 @@ impl PreferencesView {
             &colors,
             cx,
         ));
-        if !windows {
-            recording.push(self.grouped_switch_row(
-                "auto_stop_meetings",
-                i18n::t_resolved("Stop recording when the meeting ends", cx),
-                None,
-                true,
-                &colors,
-                cx,
-            ));
-        }
         recording.push(self.grouped_switch_row(
             "floating_bar_enabled",
             i18n::t_resolved("Show the floating recording bar", cx),
@@ -1537,27 +965,14 @@ impl PreferencesView {
             &colors,
             cx,
         ));
-        let mut memos = Vec::new();
-        if !windows {
-            memos.push(self.grouped_switch_row(
-                "capture_meeting_chat",
-                i18n::t_resolved("Save the meeting chat to Memos", cx),
-                None,
-                true,
-                &colors,
-                cx,
-            ));
-        }
-        if macos || windows {
-            memos.push(self.grouped_switch_row(
-                "capture_shared_screens",
-                i18n::t_resolved("Save shared screens to Memos", cx),
-                None,
-                true,
-                &colors,
-                cx,
-            ));
-        }
+        let memos = vec![self.grouped_switch_row(
+            "capture_shared_screens",
+            i18n::t_resolved("Save shared screens to Memos", cx),
+            None,
+            true,
+            &colors,
+            cx,
+        )];
         let summary = self.grouped_switch_row(
             "auto_summarize_meetings",
             i18n::t_resolved("Summarize meetings automatically", cx),
@@ -1582,37 +997,17 @@ impl PreferencesView {
                 i18n::t_resolved("Summary", cx),
                 controls::settings_group("summary-settings", [summary], &colors),
             ))
-            .child(
-                section(
-                    i18n::t_resolved("Audio", cx),
-                    controls::settings_group(
-                        "audio-settings",
-                        [(
-                            self.microphone_row("Also used for dictation.", window, cx),
-                            None,
-                        )],
-                        &colors,
-                    ),
-                )
-                .when(!windows, |view| {
-                    view.child(controls::disclosure_section(
-                        self.advanced_toggle(&colors, cx),
-                        self.advanced_open().then(|| {
-                            div()
-                                .flex()
-                                .flex_col()
-                                .gap_8()
-                                .child(self.detection_settings(
-                                    detect && notify,
-                                    &colors,
-                                    window,
-                                    cx,
-                                ))
-                                .children(self.camera_section(window, cx))
-                        }),
-                    ))
-                }),
-            )
+            .child(section(
+                i18n::t_resolved("Audio", cx),
+                controls::settings_group(
+                    "audio-settings",
+                    [(
+                        self.microphone_row("Also used for dictation.", window, cx),
+                        None,
+                    )],
+                    &colors,
+                ),
+            ))
             .into_any_element()
     }
 
@@ -1850,11 +1245,7 @@ impl PreferencesView {
                 .into_any_element()])
             .map(|row| (row, None));
         page(32.)
-            .children(self.lock_banner(
-                &["audio_retention", "save_recordings"],
-                &colors,
-                cx,
-            ))
+            .children(self.lock_banner(&["audio_retention", "save_recordings"], &colors, cx))
             .child(section(
                 i18n::t_resolved("On this device", cx),
                 controls::settings_group("on-this-device-settings", device, &colors),
@@ -2061,30 +1452,6 @@ impl PreferencesView {
                 this.record_shortcut(ShortcutCapture::Dictation, event, window, cx)
             }))
         });
-        let presets = [
-            ("Fn", i18n::t_resolved("Fn / Globe", cx)),
-            ("RightCommand", i18n::t_resolved("Right Command", cx)),
-        ]
-        .into_iter()
-        .filter(|_| capturing && cfg!(target_os = "macos"))
-        .enumerate()
-        .map(|(index, (value, label))| {
-            self.recorder_button(
-                ShortcutCapture::Dictation,
-                index,
-                value,
-                label,
-                div().px_1().text_xs().child(label.text).into_any_element(),
-                colors,
-                cx,
-            )
-            .on_click(cx.listener(move |this, _, window, cx| {
-                this.save_dictation_shortcut(value.into(), cx);
-                this.dictation_shortcut_focus.focus(window, cx);
-            }))
-            .into_any_element()
-        })
-        .collect::<Vec<_>>();
         let control = shortcut_controls(
             button,
             retry.map(|(status, error)| {
@@ -2093,7 +1460,7 @@ impl PreferencesView {
                 })
             }),
             capturing.then(|| self.shortcut_cancel(colors, cx)),
-            presets,
+            Vec::new(),
         );
         div()
             .w_full()
@@ -2669,7 +2036,6 @@ impl PreferencesView {
 
     fn recorder_stops(&self, target: ShortcutCapture) -> usize {
         match target {
-            ShortcutCapture::Dictation if cfg!(target_os = "macos") => 2,
             ShortcutCapture::Dictation => 0,
             ShortcutCapture::Recording => usize::from(
                 self.writable("recording_shortcut")
@@ -2864,23 +2230,14 @@ const FIXED_SHORTCUTS: [(&str, &[FixedShortcut]); 3] = [
 ];
 
 fn fixed_keys(modifiers: u8, key: &str) -> Vec<String> {
-    let mac = cfg!(target_os = "macos");
-    let order = if mac {
-        [ALT, SHIFT, SECONDARY]
-    } else {
-        [SECONDARY, ALT, SHIFT]
-    };
-    order
+    [SECONDARY, ALT, SHIFT]
         .into_iter()
         .filter(|modifier| modifiers & modifier != 0)
         .map(|modifier| {
-            match (modifier, mac) {
-                (SECONDARY, true) => "⌘",
-                (SECONDARY, false) => "Ctrl",
-                (ALT, true) => "⌥",
-                (ALT, false) => "Alt",
-                (_, true) => "⇧",
-                (_, false) => "Shift",
+            match modifier {
+                SECONDARY => "Ctrl",
+                ALT => "Alt",
+                _ => "Shift",
             }
             .to_owned()
         })
@@ -2893,12 +2250,7 @@ pub(crate) fn binding_label(binding: &gpui::KeyBinding) -> Option<String> {
         return None;
     };
     let modifiers = keystroke.modifiers();
-    let mac = cfg!(target_os = "macos");
-    let (secondary, other) = if mac {
-        (modifiers.platform, modifiers.control)
-    } else {
-        (modifiers.control, modifiers.platform)
-    };
+    let (secondary, other) = (modifiers.control, modifiers.platform);
     if other || modifiers.function {
         return None;
     }
@@ -2930,16 +2282,7 @@ fn shortcut_matches(query: &str, label: &'static str, keys: &[String], cx: &gpui
 }
 
 fn shortcut_label(keys: &[String]) -> String {
-    let modifiers = keys
-        .split_last()
-        .map_or(&[][..], |(_, modifiers)| modifiers);
-    if !cfg!(target_os = "macos") {
-        keys.join("+")
-    } else if modifiers.iter().all(|key| key.chars().count() == 1) {
-        keys.concat()
-    } else {
-        keys.join(" + ")
-    }
+    keys.join("+")
 }
 
 fn keycap(label: String, colors: &Theme) -> Div {

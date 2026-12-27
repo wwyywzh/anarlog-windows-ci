@@ -727,6 +727,4 @@ mod tests {
         assert!(session.check(text).is_empty());
         assert_eq!(*stub.learned.read().unwrap(), ["wrogn"]);
     }
-
-
 }

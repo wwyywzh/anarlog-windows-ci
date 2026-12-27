@@ -42,11 +42,7 @@ pub mod inset {
     pub const MENU: Pixels = px(4.);
 }
 
-pub const MEDIUM: FontWeight = FontWeight(if cfg!(target_os = "macos") {
-    530.
-} else {
-    500.
-});
+pub const MEDIUM: FontWeight = FontWeight(500.);
 
 pub struct UiFonts {
     sans: SharedString,
@@ -62,24 +58,17 @@ impl UiFonts {
         if let Err(error) = text_system.add_fonts(vec![std::borrow::Cow::Borrowed(heading)]) {
             tracing::warn!(%error, "could not load the heading font");
         }
-        let fonts = if cfg!(target_os = "macos") {
-            Self {
-                sans: ".SystemUIFont".into(),
-                mono: ".AppleSystemUIFontMonospaced".into(),
-            }
-        } else {
-            Self {
-                sans: sans_family(text_system),
-                mono: resolve_family(
-                    text_system,
-                    &[
-                        "monospace",
-                        "Consolas",
-                        "DejaVu Sans Mono",
-                        "Liberation Mono",
-                    ],
-                ),
-            }
+        let fonts = Self {
+            sans: sans_family(text_system),
+            mono: resolve_family(
+                text_system,
+                &[
+                    "monospace",
+                    "Consolas",
+                    "DejaVu Sans Mono",
+                    "Liberation Mono",
+                ],
+            ),
         };
         cx.set_global(fonts);
     }
@@ -89,11 +78,7 @@ pub(super) fn sans_family(text_system: &TextSystem) -> SharedString {
     resolve_family(
         text_system,
         &[
-            if cfg!(target_os = "windows") {
-                "Segoe UI"
-            } else {
-                "sans-serif"
-            },
+            "Segoe UI",
             "Noto Sans",
             "DejaVu Sans",
             "Liberation Sans",

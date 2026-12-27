@@ -83,46 +83,15 @@ pub fn labels(shortcut: &str) -> Vec<String> {
     if shortcut.trim().is_empty() {
         return Vec::new();
     }
-    let mac = cfg!(target_os = "macos");
     shortcut
         .split('+')
         .map(|key| {
             match key {
-                "Control" => {
-                    if mac {
-                        "⌃"
-                    } else {
-                        "Ctrl"
-                    }
-                }
-                "Alt" => {
-                    if mac {
-                        "⌥"
-                    } else {
-                        "Alt"
-                    }
-                }
-                "Shift" => {
-                    if mac {
-                        "⇧"
-                    } else {
-                        "Shift"
-                    }
-                }
-                "Super" | "Meta" => {
-                    if mac {
-                        "⌘"
-                    } else {
-                        "Super"
-                    }
-                }
-                "CommandOrControl" => {
-                    if mac {
-                        "⌘"
-                    } else {
-                        "Ctrl"
-                    }
-                }
+                "Control" => "Ctrl",
+                "Alt" => "Alt",
+                "Shift" => "Shift",
+                "Super" | "Meta" => "Super",
+                "CommandOrControl" => "Ctrl",
                 "Fn" => crate::i18n::t_static(crate::i18n::active_locale(), "Fn / Globe"),
                 "RightCommand" => {
                     crate::i18n::t_static(crate::i18n::active_locale(), "Right Command")
@@ -234,11 +203,7 @@ mod tests {
         assert!(labels("").is_empty());
         assert_eq!(
             labels("CommandOrControl+Shift+KeyR"),
-            if cfg!(target_os = "macos") {
-                vec!["⌘", "⇧", "R"]
-            } else {
-                vec!["Ctrl", "Shift", "R"]
-            }
+            vec!["Ctrl", "Shift", "R"]
         );
         assert_eq!(portal_labels("Meta+Shift+D"), vec!["Super", "Shift", "D"]);
         assert_eq!(

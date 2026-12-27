@@ -121,16 +121,15 @@ impl ProductPane {
                 this.cancel_shortcut_capture(cx)
             }),
         ];
-        let locale_subscription =
-            cx.observe_global::<crate::i18n::LocaleState>(|this, cx| {
-                let placeholder = crate::i18n::t("Search settings...", cx);
-                this.search
-                    .update(cx, |input, _| input.set_placeholder(placeholder));
-                let placeholder = crate::i18n::t("Search shortcuts", cx);
-                this.shortcut_search
-                    .update(cx, |input, _| input.set_placeholder(placeholder));
-                cx.notify();
-            });
+        let locale_subscription = cx.observe_global::<crate::i18n::LocaleState>(|this, cx| {
+            let placeholder = crate::i18n::t("Search settings...", cx);
+            this.search
+                .update(cx, |input, _| input.set_placeholder(placeholder));
+            let placeholder = crate::i18n::t("Search shortcuts", cx);
+            this.shortcut_search
+                .update(cx, |input, _| input.set_placeholder(placeholder));
+            cx.notify();
+        });
         let providers: Vec<_> = cx
             .try_global::<crate::meeting::config::ProviderServices>()
             .cloned()
@@ -219,7 +218,12 @@ impl ProductPane {
         }
     }
 
-    pub fn open_route(&mut self, route: ProductRoute, _window: &mut Window, cx: &mut Context<Self>) {
+    pub fn open_route(
+        &mut self,
+        route: ProductRoute,
+        _window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         self.route = route.clone();
         self.scope.session_id = match &route {
             ProductRoute::Export(id) => Some(id.clone()),
@@ -296,14 +300,8 @@ impl ProductPane {
             if let Some(preferences) = &self.preferences {
                 preferences.update(cx, |view, cx| view.suspend(cx));
             }
-            let view = cx.new(|cx| {
-                SurfaceView::new(
-                    self.services.clone(),
-                    surface,
-                    self.scope.clone(),
-                    cx,
-                )
-            });
+            let view = cx
+                .new(|cx| SurfaceView::new(self.services.clone(), surface, self.scope.clone(), cx));
             self.service_subscription =
                 Some(cx.subscribe(&view, |_, _, event: &ProductEvent, cx| {
                     cx.emit(event.clone())
@@ -738,8 +736,9 @@ impl ProductPane {
                             .group(group.clone())
                             .on_click(cx.listener(move |this, _, _, cx| this.select_page(page, cx)))
                             .child(
-                                controls::icon(page.icon, 15., tint)
-                                    .group_hover(group, |style| style.text_color(colors.foreground)),
+                                controls::icon(page.icon, 15., tint).group_hover(group, |style| {
+                                    style.text_color(colors.foreground)
+                                }),
                             )
                             .child(div().flex_1().min_w_0().truncate().child(page_label.text))
                     }))
@@ -1332,11 +1331,7 @@ mod tests {
         assert!(shown(cx, "shortcut-keys:Code block"));
         assert!(!shown(cx, "shortcut-keys:Bold"));
 
-        let search = if cfg!(target_os = "macos") {
-            "⌘k"
-        } else {
-            "ctrl+k"
-        };
+        let search = "ctrl+k";
         pane.update(cx, |pane, cx| pane.clear_shortcut_search(cx));
         cx.simulate_input(search);
         draw(cx);

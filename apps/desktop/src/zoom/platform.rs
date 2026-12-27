@@ -32,7 +32,7 @@ type AppearanceCallback = Rc<RefCell<Box<dyn FnMut()>>>;
 
 struct TrackedWindow {
     callback: Weak<RefCell<Box<dyn FnMut()>>>,
-        hwnd: windows::Win32::Foundation::HWND,
+    hwnd: windows::Win32::Foundation::HWND,
 }
 
 #[derive(Default)]
@@ -323,7 +323,7 @@ impl Platform for ZoomPlatform {
     }
 
     fn text_system(&self) -> Arc<dyn PlatformTextSystem> {
-        crate::ui::heading_script::text_system(self.native.text_system())
+        self.native.text_system()
     }
 
     fn run(&self, on_finish_launching: Box<dyn 'static + FnOnce()>) {
@@ -787,7 +787,7 @@ impl PlatformWindow for ZoomWindow {
     }
 
     fn activate(&self) {
-                if self.panel_show.is_some() {
+        if self.panel_show.is_some() {
             let hwnd = self.hwnd;
             self.foreground
                 .spawn(async move {

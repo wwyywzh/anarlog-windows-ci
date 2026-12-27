@@ -1500,7 +1500,7 @@ impl Dictation {
             Some(trigger) => crate::product::dictation_shortcut::portal_labels(trigger),
             None => crate::product::dictation_shortcut::labels(&self.text("dictation_shortcut")),
         };
-        labels.join(if cfg!(target_os = "macos") { "" } else { "+" })
+        labels.join("+")
     }
 
     fn bar_event(&mut self, event: &BarEvent, cx: &mut Context<Self>) {
@@ -1801,20 +1801,6 @@ fn insert_in_app(
     }
 }
 
-#[cfg(target_os = "macos")]
-fn microphone_authorized() -> Result<()> {
-    use crate::platform::permissions::{NativePermissions, Permission, Status};
-    match NativePermissions::new(Arc::new(anlg_audio_actual::ActualAudio))
-        .check(Permission::Microphone)
-    {
-        Status::Granted | Status::NotRequired => Ok(()),
-        Status::Denied(_) => Err(failed(
-            "Enable microphone permission in Settings > Privacy and data > System permissions before dictating.",
-        )),
-    }
-}
-
-#[cfg(not(target_os = "macos"))]
 fn microphone_authorized() -> Result<()> {
     Ok(())
 }
@@ -3387,11 +3373,9 @@ mod tests {
             wav_path.exists(),
             "GPUI delivery must still be pending after disarm so can_deliver_run is exercised"
         );
-        settle_until(
-            cx,
-            "late finish did not discard wav after disarm",
-            |_| !wav_path.exists(),
-        );
+        settle_until(cx, "late finish did not discard wav after disarm", |_| {
+            !wav_path.exists()
+        });
         status.read_with(cx, |status, _| {
             assert!(status.last_transcript.is_empty());
             assert_eq!(status.phase, Phase::Idle);

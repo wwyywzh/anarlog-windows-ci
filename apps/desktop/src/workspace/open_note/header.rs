@@ -146,9 +146,7 @@ impl NoteView {
                                     .items_center()
                                     .gap_1()
                                     .text_color(colors.foreground)
-                                    .when(!human.is_empty(), |v| {
-                                        v.child(facehash(&name, 14.))
-                                    })
+                                    .when(!human.is_empty(), |v| v.child(facehash(&name, 14.)))
                                     .child(div().min_w_0().truncate().child(
                                         if index == 0 && people.len() > 1 {
                                             format!("{name},").into()

@@ -30,9 +30,9 @@ pub mod templates_view;
 pub(crate) mod timeline;
 mod undo_delete;
 
+pub use facehash::facehash;
 #[cfg(test)]
 pub(crate) use library::OpenNote;
-pub use facehash::facehash;
 pub use open_note::meeting_records::MeetingRecords;
 pub(crate) use open_note::{
     NoteEvent, NoteView, SummaryEvent, SummaryJobs, summary_has_content, summary_unwritten,

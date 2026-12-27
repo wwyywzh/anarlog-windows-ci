@@ -273,5 +273,4 @@ mod tests {
             Some(NativeEvent::Action(TrayAction::Open))
         ));
     }
-
 }

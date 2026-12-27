@@ -88,8 +88,6 @@ pub struct ApplicationView {
     restore_focus: Option<gpui::FocusHandle>,
     pre_gate_focus: Option<gpui::FocusHandle>,
     gate_active: bool,
-    #[cfg(test)]
-    force_window_chrome: bool,
     notifications: notifications::Notifications,
     preferences_task: Option<gpui::Task<()>>,
     chrome: chrome::Chrome,
@@ -222,8 +220,7 @@ impl ApplicationView {
             cx.on_focus_lost(window, |this, window, cx| {
                 if this.closing || this.writers_paused {
                     this.focus.focus(window, cx);
-                } else if this.product.is_none() && !startup::is_active(cx) && !lock::is_gated(cx)
-                {
+                } else if this.product.is_none() && !startup::is_active(cx) && !lock::is_gated(cx) {
                     cx.focus_view(&this.workspace, window);
                     cx.notify();
                 }
@@ -283,8 +280,6 @@ impl ApplicationView {
         startup::install(&runtime, cx);
         subscriptions.push(cx.observe_global::<startup::StartupGate>(|_, cx| cx.notify()));
         subscriptions.push(cx.observe_window_appearance(window, |_, _, cx| cx.notify()));
-        #[cfg(target_os = "linux")]
-        subscriptions.push(cx.observe_button_layout_changed(window, |_, _, cx| cx.notify()));
         let recording_shortcut =
             crate::recording_shortcut::RecordingShortcut::install(runtime.clone(), cx);
         let dictation = match crate::dictation::Dictation::install(runtime.clone(), cx) {
@@ -414,7 +409,8 @@ impl ApplicationView {
             if let Some(held) = held_startup {
                 held.await.map_err(|_| ServiceError::Closed)??;
             }
-            let native = NativeServices::new(startup_runtime.clone(), storage, effects.clone()).await?;
+            let native =
+                NativeServices::new(startup_runtime.clone(), storage, effects.clone()).await?;
             let storage = Arc::new(ProfileStorage {
                 root: profile,
                 vault: vault.clone(),
@@ -539,7 +535,6 @@ impl ApplicationView {
             });
         })
         .detach();
-        #[cfg(not(target_os = "macos"))]
         cx.set_global(QuitDrainClosing(false));
         let app_weak = cx.weak_entity();
         subscriptions.push(cx.intercept_keystrokes(move |event, window, cx| {
@@ -565,8 +560,6 @@ impl ApplicationView {
             restore_focus: None,
             pre_gate_focus: None,
             gate_active: false,
-            #[cfg(test)]
-            force_window_chrome: false,
             notifications: notifications::Notifications::default(),
             preferences_task: None,
             runtime,
@@ -727,15 +720,10 @@ impl ApplicationView {
     }
 
     pub(super) fn has_window_chrome(&self) -> bool {
-        #[cfg(test)]
-        if self.force_window_chrome {
-            return true;
-        }
-        !cfg!(target_os = "macos")
+        true
     }
 
     fn sync_input_blocked(&self, cx: &mut gpui::App) {
-        #[cfg(not(target_os = "macos"))]
         cx.set_global(QuitDrainClosing(self.closing));
         crate::ui::a11y::set_window_input_blocked(
             self.window,
@@ -2143,14 +2131,11 @@ impl ApplicationView {
     }
 }
 
-#[cfg(not(target_os = "macos"))]
 #[derive(Default)]
 struct QuitDrainClosing(bool);
 
-#[cfg(not(target_os = "macos"))]
 impl gpui::Global for QuitDrainClosing {}
 
-#[cfg(not(target_os = "macos"))]
 pub(crate) fn is_quit_drain_closing(cx: &gpui::App) -> bool {
     cx.try_global::<QuitDrainClosing>()
         .is_some_and(|closing| closing.0)
@@ -2159,18 +2144,11 @@ pub(crate) fn is_quit_drain_closing(cx: &gpui::App) -> bool {
 pub(crate) fn is_quit_shortcut(keystroke: &gpui::Keystroke) -> bool {
     let key = keystroke.key.as_str();
     let modifiers = &keystroke.modifiers;
-    if cfg!(target_os = "macos") {
-        modifiers.platform && !modifiers.control && !modifiers.alt && key.eq_ignore_ascii_case("q")
-    } else {
-        (modifiers.alt
-            && !modifiers.control
+    (modifiers.alt && !modifiers.control && !modifiers.platform && key.eq_ignore_ascii_case("f4"))
+        || (modifiers.control
+            && !modifiers.alt
             && !modifiers.platform
-            && key.eq_ignore_ascii_case("f4"))
-            || (modifiers.control
-                && !modifiers.alt
-                && !modifiers.platform
-                && key.eq_ignore_ascii_case("q"))
-    }
+            && key.eq_ignore_ascii_case("q"))
 }
 
 impl Render for ApplicationView {
