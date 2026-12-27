@@ -10,10 +10,7 @@ use desktop_gpui::{
         live::{CaptureMode, LiveMeeting, LiveState, SessionMode},
         upload::{Progress, Transcriber, TranscriberGlobal, Transcription, Uploads, Warn},
     },
-    ui::{
-        heading_script,
-        theme::{UiFonts, radius},
-    },
+    ui::theme::{UiFonts, radius},
     workspace::{assets::Assets, navigation::Route},
     zoom::{self, Zoom},
 };
@@ -40,8 +37,7 @@ fn main() {
     .unwrap();
     seed_defaults(&runtime);
 
-    let text_system =
-        heading_script::text_system(gpui_platform::current_platform(true).text_system());
+    let text_system = gpui_platform::current_platform(true).text_system();
     let mut cx = HeadlessAppContext::with_platform(
         text_system,
         Arc::new(Assets),
@@ -2960,4 +2956,3 @@ fn scroll_content(cx: &mut HeadlessAppContext, window: WindowHandle<ApplicationV
         })],
     );
 }
-
