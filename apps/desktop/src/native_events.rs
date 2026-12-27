@@ -384,7 +384,7 @@ impl NativeEvents {
             }
         });
         let (shortcuts, portal_outcomes_task) = match shortcuts {
-            Ok(mut shortcuts) => {
+            Ok(shortcuts) => {
                 let raw_portal_outcomes: Option<
                     futures::channel::mpsc::UnboundedReceiver<
                         crate::platform::shortcuts::PortalBindingOutcome,

@@ -98,20 +98,18 @@ pub fn register_dialog_parent(
 
 pub fn file_dialog() -> rfd::AsyncFileDialog {
     let dialog = rfd::AsyncFileDialog::new();
-    let dialog = match dialog_parents::current() {
+    match dialog_parents::current() {
         Some(parent) => dialog.set_parent(&parent),
         None => dialog,
-    };
-    dialog
+    }
 }
 
 pub fn message_dialog() -> rfd::AsyncMessageDialog {
     let dialog = rfd::AsyncMessageDialog::new();
-    let dialog = match dialog_parents::current() {
+    match dialog_parents::current() {
         Some(parent) => dialog.set_parent(&parent),
         None => dialog,
-    };
-    dialog
+    }
 }
 
 pub fn message_dialogs_available() -> bool {

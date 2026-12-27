@@ -126,8 +126,7 @@ fn normalize_identity_path(path: &Path) -> PathBuf {
     for component in tail.into_iter().rev() {
         result.push(component);
     }
-    let result = strip_windows_verbatim_prefix(&result);
-    result
+    strip_windows_verbatim_prefix(&result)
 }
 
 fn paths_match(a: &Path, b: &Path) -> bool {

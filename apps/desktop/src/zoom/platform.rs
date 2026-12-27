@@ -205,6 +205,7 @@ pub(super) fn unzoom(event: PlatformInput, factor: f32) -> PlatformInput {
     }
 }
 
+#[allow(dead_code)]
 #[derive(Clone, Copy)]
 enum Engine {
     Chromium,
