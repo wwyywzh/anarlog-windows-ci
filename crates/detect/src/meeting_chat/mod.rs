@@ -2,15 +2,6 @@ use std::time::Duration;
 
 pub use crate::meeting_automation::NativeMeetingApp;
 
-#[cfg(any(target_os = "macos", test))]
-pub(crate) mod matching;
-
-#[cfg(any(target_os = "macos", test))]
-mod send;
-
-#[cfg(target_os = "macos")]
-mod macos;
-
 pub const MAX_NOTICE_CHARS: usize = 500;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -48,18 +39,10 @@ pub enum Error {
     PermissionRequired,
     #[error("the notice must be 1 to {MAX_NOTICE_CHARS} characters")]
     InvalidMessage,
-    #[cfg(not(target_os = "macos"))]
     #[error("Posting in a meeting chat is unsupported on this platform")]
     Unsupported,
     #[error("Meeting chat accessibility action failed: {0}")]
     Accessibility(String),
-}
-
-#[cfg(target_os = "macos")]
-impl From<crate::meeting_automation::macos::AxFailure> for Error {
-    fn from(failure: crate::meeting_automation::macos::AxFailure) -> Self {
-        Error::Accessibility(failure.0)
-    }
 }
 
 pub type Result<T> = std::result::Result<T, Error>;
@@ -72,19 +55,6 @@ pub fn validate_notice(message: &str) -> Result<&str> {
     Ok(message)
 }
 
-#[cfg(target_os = "macos")]
-pub fn post_notice(
-    app: NativeMeetingApp,
-    pid: i32,
-    message: &str,
-    timeout: Duration,
-    cancelled: &dyn Fn() -> bool,
-) -> Result<Outcome> {
-    let message = validate_notice(message)?;
-    macos::post_notice(app, pid, message, timeout, cancelled)
-}
-
-#[cfg(not(target_os = "macos"))]
 pub fn post_notice(
     _app: NativeMeetingApp,
     _pid: i32,
@@ -96,12 +66,6 @@ pub fn post_notice(
     Err(Error::Unsupported)
 }
 
-#[cfg(target_os = "macos")]
-pub fn bundle_id_of(pid: i32) -> Option<String> {
-    crate::meeting_automation::macos::applications::bundle_id_of(pid)
-}
-
-#[cfg(not(target_os = "macos"))]
 pub fn bundle_id_of(_pid: i32) -> Option<String> {
     None
 }

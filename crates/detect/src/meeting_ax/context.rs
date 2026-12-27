@@ -1,7 +1,5 @@
-#![cfg_attr(target_os = "windows", allow(dead_code))]
+#![allow(dead_code)]
 
-#[cfg(target_os = "macos")]
-use super::analysis::meeting_chat_surface_is_visible;
 use super::analysis::{is_explicit_chat_input, is_zoom_chat_scope_node};
 use super::{
     AxNode, BrowserMeetingRoot, MeetingPlatform, NativeMeetingRoot, browser_platform_from_url,
@@ -345,7 +343,6 @@ fn browser_meeting_identity(root: &BrowserMeetingRoot) -> Option<String> {
         return Some(format!("https://meet.google.com/{code}"));
     }
 
-    #[cfg(any(test, target_os = "linux", target_os = "windows"))]
     {
         let title = root.window_title.as_deref()?;
         let title_platforms = super::browser_title_platform_signals(title);
@@ -482,9 +479,4 @@ pub(super) fn zoom_capture_context_id(root: &NativeMeetingRoot) -> Option<String
         window_hash,
         chat_anchor_hash,
     ))
-}
-
-#[cfg(target_os = "macos")]
-pub(super) fn zoom_chat_surface_is_visible(nodes: &[AxNode]) -> bool {
-    meeting_chat_surface_is_visible(&MeetingPlatform::Zoom, nodes)
 }

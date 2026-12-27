@@ -1,9 +1,3 @@
-#[cfg(any(target_os = "macos", test))]
-pub(crate) mod matching;
-
-#[cfg(target_os = "macos")]
-pub(crate) mod macos;
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum NativeMeetingApp {
     Zoom,

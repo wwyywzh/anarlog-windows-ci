@@ -72,14 +72,6 @@ pub enum TranscriptSource {
 }
 
 impl TranscriptSource {
-    #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
-    pub(crate) const fn as_str(self) -> &'static str {
-        match self {
-            Self::Microphone => "microphone",
-            Self::System => "system",
-        }
-    }
-
     pub const fn channel_index(self) -> i32 {
         match self {
             Self::Microphone => 0,

@@ -1,6 +1,3 @@
-#[cfg(target_os = "macos")]
-use cidre::{arc, ax, cg};
-
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub enum MeetingPlatform {
@@ -43,7 +40,6 @@ pub struct MeetingApp {
     pub name: String,
 }
 
-#[cfg(any(test, target_os = "macos", target_os = "linux", target_os = "windows"))]
 #[derive(Debug, Clone)]
 pub(super) struct MeetingChatTarget {
     pub(super) kind: String,
@@ -86,7 +82,7 @@ impl MeetingChatSendResult {
         self.sent || self.send_action.is_some()
     }
 
-    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+    #[allow(dead_code)]
     pub(super) fn after_send_press(mut self) -> Self {
         self.send_action = Some("sendButton".to_string());
         self
@@ -117,7 +113,6 @@ pub struct MeetingChatCaptureResult {
     pub warnings: Vec<String>,
 }
 
-#[cfg(any(test, target_os = "macos", target_os = "linux", target_os = "windows"))]
 #[derive(Debug, Clone)]
 pub(super) struct AxNode {
     pub(super) index: usize,
@@ -138,63 +133,32 @@ pub(super) struct AxNode {
     pub(super) within_slack_huddle_scope: bool,
 }
 
-#[cfg(target_os = "macos")]
-pub(super) struct AxChatElement {
-    pub(super) node: AxNode,
-    pub(super) ancestors: Vec<AxAncestor>,
-    pub(super) element: arc::R<ax::UiElement>,
-}
-
-#[cfg(any(test, target_os = "macos", target_os = "linux", target_os = "windows"))]
-#[cfg_attr(target_os = "windows", allow(dead_code))]
+#[allow(dead_code)]
 #[derive(Debug, Clone)]
 pub(super) struct AxAncestor {
     pub(super) path: Vec<usize>,
     pub(super) labels: Vec<String>,
 }
 
-#[cfg(target_os = "macos")]
-pub(super) struct SlackHuddleRoot {
-    pub(super) channel: String,
-    pub(super) label: String,
-    pub(super) nodes: Vec<AxNode>,
-    pub(super) element: arc::R<ax::UiElement>,
-}
-
-#[cfg(any(test, target_os = "macos", target_os = "linux", target_os = "windows"))]
 #[derive(Debug)]
 pub(super) struct BrowserMeetingRoot {
     pub(super) platform: MeetingPlatform,
-    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+    #[allow(dead_code)]
     pub(super) window_title: Option<String>,
     pub(super) web_area_url: Option<String>,
     pub(super) nodes: Vec<AxNode>,
 }
 
-#[cfg(any(test, target_os = "macos", target_os = "linux", target_os = "windows"))]
-#[cfg_attr(target_os = "windows", allow(dead_code))]
+#[allow(dead_code)]
 pub(super) struct NativeMeetingRoot {
     pub(super) window_title: Option<String>,
     pub(super) nodes: Vec<AxNode>,
 }
 
-#[cfg(any(test, target_os = "macos", target_os = "linux", target_os = "windows"))]
-#[cfg_attr(target_os = "windows", allow(dead_code))]
+#[allow(dead_code)]
 #[derive(Debug, PartialEq, Eq)]
 pub(super) enum UniqueMatch {
     Missing,
     One(usize),
     Ambiguous,
-}
-
-#[cfg(target_os = "macos")]
-impl From<cg::Rect> for AxRect {
-    fn from(rect: cg::Rect) -> Self {
-        Self {
-            x: rect.origin.x,
-            y: rect.origin.y,
-            width: rect.size.width,
-            height: rect.size.height,
-        }
-    }
 }

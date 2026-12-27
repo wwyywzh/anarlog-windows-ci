@@ -1,6 +1,5 @@
 use std::path::Path;
 use std::str::FromStr;
-use std::time::Instant;
 
 use owhisper_interface::{batch, stream};
 
@@ -56,7 +55,7 @@ impl AppleSpeechModel {
     }
 
     pub fn is_available_on_current_platform(self) -> bool {
-        cfg!(target_os = "macos") && availability().is_ok_and(|value| value.status == "available")
+        false
     }
 
     pub fn supports_live_on_current_platform(self) -> bool {
@@ -167,14 +166,6 @@ pub enum TranscriptSource {
 }
 
 impl TranscriptSource {
-    #[cfg(target_os = "macos")]
-    const fn as_str(self) -> &'static str {
-        match self {
-            Self::Microphone => "microphone",
-            Self::System => "system",
-        }
-    }
-
     pub const fn channel_index(self) -> i32 {
         match self {
             Self::Microphone => 0,
@@ -252,12 +243,10 @@ impl LivePartial {
 pub enum Error {
     #[error("unsupported Apple Speech model: {0}")]
     UnsupportedModel(String),
-    #[error("Apple Speech is only available on macOS")]
+    #[error("Apple Speech is unsupported on this platform")]
     UnsupportedPlatform,
-    #[error("Apple Speech requires macOS 26 or newer")]
-    RequiresMacOs26,
     #[error(
-        "Apple Speech can only transcribe languages added in System Settings; none of yours are supported."
+        "Apple Speech can only transcribe languages available in the system; none of yours are supported."
     )]
     NoSupportedSystemLanguage,
     #[error("Apple Speech bridge failed: {0}")]
@@ -269,39 +258,15 @@ pub enum Error {
 pub type Result<T> = std::result::Result<T, Error>;
 
 pub fn availability() -> Result<Availability> {
-    if !cfg!(target_os = "macos") {
-        return Err(Error::UnsupportedPlatform);
-    }
-
-    platform::availability()
-}
-
-fn ensure_available() -> Result<()> {
-    let availability = availability()?;
-
-    match availability.status.as_str() {
-        "available" => Ok(()),
-        "unsupported" => Err(Error::RequiresMacOs26),
-        _ => Err(Error::Bridge(availability.reason.unwrap_or_else(|| {
-            "Apple Speech is unavailable on this Mac.".to_string()
-        }))),
-    }
+    Err(Error::UnsupportedPlatform)
 }
 
 pub fn supported_locales() -> Result<Vec<String>> {
-    if !cfg!(target_os = "macos") {
-        return Err(Error::UnsupportedPlatform);
-    }
-
-    platform::supported_locales()
+    Err(Error::UnsupportedPlatform)
 }
 
 pub fn preferred_locales() -> Result<Vec<String>> {
-    if !cfg!(target_os = "macos") {
-        return Err(Error::UnsupportedPlatform);
-    }
-
-    platform::preferred_locales()
+    Err(Error::UnsupportedPlatform)
 }
 
 pub fn resolve_session_locale(languages: &[anlg_language::Language]) -> Option<String> {
@@ -326,37 +291,23 @@ pub fn session_locale(
 }
 
 pub fn settings_locale() -> Result<String> {
-    if !cfg!(target_os = "macos") {
-        return Err(Error::UnsupportedPlatform);
-    }
-
-    resolve_session_locale(&[]).ok_or(Error::NoSupportedSystemLanguage)
+    Err(Error::UnsupportedPlatform)
 }
 
 pub fn installed_locales() -> Result<Vec<String>> {
-    if !cfg!(target_os = "macos") {
-        return Err(Error::UnsupportedPlatform);
-    }
-
-    platform::installed_locales()
+    Err(Error::UnsupportedPlatform)
 }
 
-pub fn model_download_state(locale: &str) -> Result<ModelDownloadState> {
-    ensure_available()?;
-    platform::download_state(locale)
+pub fn model_download_state(_locale: &str) -> Result<ModelDownloadState> {
+    Err(Error::UnsupportedPlatform)
 }
 
-pub fn start_model_download(locale: &str) -> Result<()> {
-    ensure_available()?;
-    platform::start_download(locale)
+pub fn start_model_download(_locale: &str) -> Result<()> {
+    Err(Error::UnsupportedPlatform)
 }
 
-pub fn release_locale(locale: &str) -> Result<()> {
-    if !cfg!(target_os = "macos") {
-        return Err(Error::UnsupportedPlatform);
-    }
-
-    platform::release_locale(locale)
+pub fn release_locale(_locale: &str) -> Result<()> {
+    Err(Error::UnsupportedPlatform)
 }
 
 pub fn is_model_downloaded(locale: &str) -> Result<bool> {
@@ -367,79 +318,37 @@ pub fn is_model_downloading(locale: &str) -> Result<bool> {
     Ok(model_download_state(locale)?.status == "downloading")
 }
 
-pub fn transcribe_samples(samples: &[f32], locale: &str) -> Result<FileTranscript> {
-    ensure_available()?;
-    platform::transcribe_samples(samples, locale)
+pub fn transcribe_samples(_samples: &[f32], _locale: &str) -> Result<FileTranscript> {
+    Err(Error::UnsupportedPlatform)
 }
 
-pub fn transcribe_file(path: impl AsRef<Path>, locale: &str) -> Result<FileTranscript> {
-    ensure_available()?;
-
-    let path = path.as_ref();
-    let started_at = Instant::now();
-
-    tracing::info!(
-        anarlog.stt.provider.name = "apple-speech",
-        anarlog.stt.language = %locale,
-        "apple_speech_file_transcription_start"
-    );
-
-    let result = platform::transcribe_file(path, locale);
-    let elapsed_ms = started_at.elapsed().as_millis() as u64;
-
-    match &result {
-        Ok(transcript) => tracing::info!(
-            anarlog.stt.provider.name = "apple-speech",
-            elapsed_ms,
-            transcript.duration_seconds = transcript.duration_seconds,
-            transcript.text_chars = transcript.text.chars().count(),
-            "apple_speech_file_transcription_completed"
-        ),
-        Err(error) => tracing::error!(
-            anarlog.stt.provider.name = "apple-speech",
-            elapsed_ms,
-            error = %error,
-            "apple_speech_file_transcription_failed"
-        ),
-    }
-
-    result
+pub fn transcribe_file(_path: impl AsRef<Path>, _locale: &str) -> Result<FileTranscript> {
+    Err(Error::UnsupportedPlatform)
 }
 
 pub struct LiveTranscriptionSession {
-    stopped: bool,
+    _private: (),
 }
 
 impl LiveTranscriptionSession {
-    pub fn start(locale: &str) -> Result<Self> {
-        ensure_available()?;
-        platform::live_start(locale)?;
-        Ok(Self { stopped: false })
+    pub fn start(_locale: &str) -> Result<Self> {
+        Err(Error::UnsupportedPlatform)
     }
 
     pub fn append(
         &mut self,
-        source: TranscriptSource,
-        samples: &[f32],
+        _source: TranscriptSource,
+        _samples: &[f32],
     ) -> Result<Vec<LivePartial>> {
-        platform::live_append(source, samples)
+        Err(Error::UnsupportedPlatform)
     }
 
-    pub fn finalize(&mut self, source: TranscriptSource) -> Result<Vec<LivePartial>> {
-        platform::live_finalize(source)
+    pub fn finalize(&mut self, _source: TranscriptSource) -> Result<Vec<LivePartial>> {
+        Err(Error::UnsupportedPlatform)
     }
 
-    pub fn stop(mut self) -> Result<()> {
-        self.stopped = true;
-        platform::live_stop()
-    }
-}
-
-impl Drop for LiveTranscriptionSession {
-    fn drop(&mut self) {
-        if !self.stopped {
-            let _ = platform::live_stop();
-        }
+    pub fn stop(self) -> Result<()> {
+        Ok(())
     }
 }
 
@@ -558,268 +467,6 @@ fn split_words(text: &str) -> Vec<&str> {
 
 fn normalize_transcript_text(text: &str) -> String {
     split_words(text).join(" ")
-}
-
-#[cfg(target_os = "macos")]
-mod platform {
-    use super::*;
-    use swift_rs::{Bool, SRData, SRString, swift};
-
-    swift!(fn _apple_speech_availability() -> SRString);
-    swift!(fn _apple_speech_supported_locales() -> SRString);
-    swift!(fn _apple_speech_preferred_locales() -> SRString);
-    swift!(fn _apple_speech_installed_locales() -> SRString);
-    swift!(fn _apple_speech_download_state(locale: &SRString) -> SRString);
-    swift!(fn _apple_speech_start_download(locale: &SRString) -> Bool);
-    swift!(fn _apple_speech_release_locale(locale: &SRString) -> Bool);
-    swift!(fn _apple_speech_transcribe_samples(samples: &SRData, locale: &SRString) -> SRString);
-    swift!(fn _apple_speech_transcribe_audio_file(
-        audio_path: &SRString,
-        locale: &SRString
-    ) -> SRString);
-    swift!(fn _apple_speech_live_start(locale: &SRString) -> SRString);
-    swift!(fn _apple_speech_live_append(source: &SRString, samples: &SRData) -> SRString);
-    swift!(fn _apple_speech_live_finalize(source: &SRString) -> SRString);
-    swift!(fn _apple_speech_live_stop() -> SRString);
-
-    #[derive(serde::Deserialize)]
-    struct LocalesPayload {
-        locales: Vec<String>,
-        error: Option<String>,
-    }
-
-    #[derive(serde::Deserialize)]
-    #[serde(rename_all = "camelCase")]
-    struct FileTranscriptionPayload {
-        text: String,
-        duration_seconds: f64,
-        #[serde(default)]
-        words: Vec<Word>,
-        error: Option<String>,
-    }
-
-    #[derive(serde::Deserialize)]
-    struct LiveAppendPayload {
-        partials: Vec<LivePartial>,
-        error: Option<String>,
-    }
-
-    #[derive(serde::Deserialize)]
-    struct StatusPayload {
-        running: bool,
-        error: Option<String>,
-    }
-
-    pub(super) fn availability() -> Result<Availability> {
-        let payload = unsafe { _apple_speech_availability() };
-        Ok(serde_json::from_str(payload.as_str())?)
-    }
-
-    pub(super) fn supported_locales() -> Result<Vec<String>> {
-        let payload = unsafe { _apple_speech_supported_locales() };
-        let result: LocalesPayload = serde_json::from_str(payload.as_str())?;
-
-        match result.error {
-            Some(error) => Err(Error::Bridge(error)),
-            None => Ok(result.locales),
-        }
-    }
-
-    pub(super) fn preferred_locales() -> Result<Vec<String>> {
-        let payload = unsafe { _apple_speech_preferred_locales() };
-        let result: LocalesPayload = serde_json::from_str(payload.as_str())?;
-
-        match result.error {
-            Some(error) => Err(Error::Bridge(error)),
-            None => Ok(result.locales),
-        }
-    }
-
-    pub(super) fn installed_locales() -> Result<Vec<String>> {
-        let payload = unsafe { _apple_speech_installed_locales() };
-        let result: LocalesPayload = serde_json::from_str(payload.as_str())?;
-
-        match result.error {
-            Some(error) => Err(Error::Bridge(error)),
-            None => Ok(result.locales),
-        }
-    }
-
-    pub(super) fn download_state(locale: &str) -> Result<ModelDownloadState> {
-        let locale = SRString::from(locale);
-        let payload = unsafe { _apple_speech_download_state(&locale) };
-        Ok(serde_json::from_str(payload.as_str())?)
-    }
-
-    pub(super) fn start_download(locale: &str) -> Result<()> {
-        let locale_str = SRString::from(locale);
-        if unsafe { _apple_speech_start_download(&locale_str) } {
-            Ok(())
-        } else {
-            Err(Error::Bridge(format!(
-                "failed to start Apple Speech asset download for {locale}"
-            )))
-        }
-    }
-
-    pub(super) fn release_locale(locale: &str) -> Result<()> {
-        let locale_str = SRString::from(locale);
-        if unsafe { _apple_speech_release_locale(&locale_str) } {
-            Ok(())
-        } else {
-            Err(Error::Bridge(format!(
-                "failed to release Apple Speech locale {locale}"
-            )))
-        }
-    }
-
-    pub(super) fn transcribe_samples(samples: &[f32], locale: &str) -> Result<FileTranscript> {
-        let samples = floats_to_sr_data(samples);
-        let locale = SRString::from(locale);
-        let payload = unsafe { _apple_speech_transcribe_samples(&samples, &locale) };
-        parse_file_transcript(payload.as_str())
-    }
-
-    pub(super) fn transcribe_file(path: &Path, locale: &str) -> Result<FileTranscript> {
-        let audio_path = SRString::from(path.to_string_lossy().as_ref());
-        let locale = SRString::from(locale);
-        let payload = unsafe { _apple_speech_transcribe_audio_file(&audio_path, &locale) };
-        parse_file_transcript(payload.as_str())
-    }
-
-    fn parse_file_transcript(payload: &str) -> Result<FileTranscript> {
-        let result: FileTranscriptionPayload = serde_json::from_str(payload)?;
-
-        if let Some(error) = result.error {
-            return Err(Error::Bridge(error));
-        }
-
-        Ok(FileTranscript {
-            text: result.text,
-            duration_seconds: result.duration_seconds,
-            words: result.words,
-        })
-    }
-
-    pub(super) fn live_start(locale: &str) -> Result<()> {
-        let locale = SRString::from(locale);
-        let payload = unsafe { _apple_speech_live_start(&locale) };
-        let result: StatusPayload = serde_json::from_str(payload.as_str())?;
-
-        if result.running {
-            Ok(())
-        } else {
-            Err(Error::Bridge(result.error.unwrap_or_else(|| {
-                "failed to start Apple Speech live session".to_string()
-            })))
-        }
-    }
-
-    pub(super) fn live_append(
-        source: TranscriptSource,
-        samples: &[f32],
-    ) -> Result<Vec<LivePartial>> {
-        let source = SRString::from(source.as_str());
-        let samples = floats_to_sr_data(samples);
-        let payload = unsafe { _apple_speech_live_append(&source, &samples) };
-        let result: LiveAppendPayload = serde_json::from_str(payload.as_str())?;
-
-        if let Some(error) = result.error {
-            return Err(Error::Bridge(error));
-        }
-
-        Ok(result.partials)
-    }
-
-    pub(super) fn live_finalize(source: TranscriptSource) -> Result<Vec<LivePartial>> {
-        let source = SRString::from(source.as_str());
-        let payload = unsafe { _apple_speech_live_finalize(&source) };
-        let result: LiveAppendPayload = serde_json::from_str(payload.as_str())?;
-
-        if let Some(error) = result.error {
-            return Err(Error::Bridge(error));
-        }
-
-        Ok(result.partials)
-    }
-
-    pub(super) fn live_stop() -> Result<()> {
-        let payload = unsafe { _apple_speech_live_stop() };
-        let result: StatusPayload = serde_json::from_str(payload.as_str())?;
-
-        match result.error {
-            Some(error) => Err(Error::Bridge(error)),
-            None => Ok(()),
-        }
-    }
-
-    fn floats_to_sr_data(samples: &[f32]) -> SRData {
-        let bytes = samples
-            .iter()
-            .flat_map(|sample| sample.to_bits().to_le_bytes())
-            .collect::<Vec<_>>();
-        SRData::from(bytes.as_slice())
-    }
-}
-
-#[cfg(not(target_os = "macos"))]
-mod platform {
-    use super::*;
-
-    pub(super) fn availability() -> Result<Availability> {
-        Err(Error::UnsupportedPlatform)
-    }
-
-    pub(super) fn supported_locales() -> Result<Vec<String>> {
-        Err(Error::UnsupportedPlatform)
-    }
-
-    pub(super) fn preferred_locales() -> Result<Vec<String>> {
-        Err(Error::UnsupportedPlatform)
-    }
-
-    pub(super) fn installed_locales() -> Result<Vec<String>> {
-        Err(Error::UnsupportedPlatform)
-    }
-
-    pub(super) fn download_state(_locale: &str) -> Result<ModelDownloadState> {
-        Err(Error::UnsupportedPlatform)
-    }
-
-    pub(super) fn start_download(_locale: &str) -> Result<()> {
-        Err(Error::UnsupportedPlatform)
-    }
-
-    pub(super) fn release_locale(_locale: &str) -> Result<()> {
-        Err(Error::UnsupportedPlatform)
-    }
-
-    pub(super) fn transcribe_samples(_samples: &[f32], _locale: &str) -> Result<FileTranscript> {
-        Err(Error::UnsupportedPlatform)
-    }
-
-    pub(super) fn transcribe_file(_path: &Path, _locale: &str) -> Result<FileTranscript> {
-        Err(Error::UnsupportedPlatform)
-    }
-
-    pub(super) fn live_start(_locale: &str) -> Result<()> {
-        Err(Error::UnsupportedPlatform)
-    }
-
-    pub(super) fn live_append(
-        _source: TranscriptSource,
-        _samples: &[f32],
-    ) -> Result<Vec<LivePartial>> {
-        Err(Error::UnsupportedPlatform)
-    }
-
-    pub(super) fn live_finalize(_source: TranscriptSource) -> Result<Vec<LivePartial>> {
-        Err(Error::UnsupportedPlatform)
-    }
-
-    pub(super) fn live_stop() -> Result<()> {
-        Ok(())
-    }
 }
 
 #[cfg(test)]

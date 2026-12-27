@@ -142,11 +142,7 @@ impl SoniqoModel {
     }
 
     pub const fn is_available_on_current_platform(self) -> bool {
-        cfg!(all(target_os = "macos", target_arch = "aarch64")) && !self.requires_macos_15()
-    }
-
-    pub(crate) const fn requires_macos_15(self) -> bool {
-        matches!(self, Self::Qwen3Small | Self::Qwen3Large)
+        false
     }
 
     pub const fn supports_live_on_current_platform(self) -> bool {

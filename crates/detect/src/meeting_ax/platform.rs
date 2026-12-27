@@ -1,9 +1,6 @@
-#![cfg_attr(target_os = "windows", allow(dead_code))]
+#![allow(dead_code)]
 
 use std::collections::HashSet;
-
-#[cfg(target_os = "macos")]
-use cidre::ns;
 
 use super::{
     AxNode, MeetingApp, MeetingPlatform, MeetingSurface, is_platform_active_call_control,
@@ -168,41 +165,6 @@ pub(super) fn unique_recognized_meeting_bundle(
     Ok(recognized[0])
 }
 
-#[cfg(target_os = "macos")]
-pub(super) fn running_apps_for_bundle(bundle_id: &str) -> Vec<(MeetingApp, i32)> {
-    let mut apps = Vec::new();
-    let bundle = ns::String::with_str(bundle_id);
-    let running = ns::RunningApp::with_bundle_id(&bundle);
-
-    for app in running.iter() {
-        let pid = app.pid();
-        let name = app
-            .localized_name()
-            .map(|name| name.to_string())
-            .unwrap_or_else(|| bundle_id.to_string());
-        let id = app
-            .bundle_id()
-            .map(|id| id.to_string())
-            .unwrap_or_else(|| bundle_id.to_string());
-
-        apps.push((MeetingApp { id, name }, pid));
-    }
-
-    apps
-}
-
-#[cfg(target_os = "macos")]
-pub(super) fn running_meeting_apps() -> Vec<(MeetingApp, i32)> {
-    let mut seen = HashSet::new();
-
-    MEETING_APP_BUNDLES
-        .iter()
-        .flat_map(|bundle| running_apps_for_bundle(bundle.id))
-        .filter(|(_, pid)| seen.insert(*pid))
-        .collect()
-}
-
-#[cfg(not(target_os = "macos"))]
 fn process_matches_meeting_family(process: &sysinfo::Process, family: &str) -> bool {
     let process_name = process.name().to_string_lossy();
     let exe_name = process
@@ -221,7 +183,6 @@ fn process_matches_meeting_family(process: &sysinfo::Process, family: &str) -> b
         .any(|candidate| meeting_app_family(candidate) == Some(family))
 }
 
-#[cfg(not(target_os = "macos"))]
 pub(super) fn running_apps_for_bundle(bundle_id: &str) -> Vec<(MeetingApp, i32)> {
     let Some(family) = meeting_app_family(bundle_id) else {
         return Vec::new();
@@ -263,7 +224,6 @@ pub(super) fn running_apps_for_bundle(bundle_id: &str) -> Vec<(MeetingApp, i32)>
         .collect()
 }
 
-#[cfg(not(target_os = "macos"))]
 pub(super) fn running_meeting_apps() -> Vec<(MeetingApp, i32)> {
     let mut seen = HashSet::new();
 
@@ -305,11 +265,6 @@ pub(super) fn classify_bundle(bundle_id: &str) -> MeetingPlatform {
         }
         _ => MeetingPlatform::Unknown,
     }
-}
-
-#[cfg(any(test, target_os = "macos"))]
-pub(super) fn supports_meeting_chat_mutation(bundle_id: &str) -> bool {
-    cfg!(target_os = "macos") && meeting_app_family(bundle_id) == Some("slack")
 }
 
 pub(super) fn is_browser_active_call_control(platform: &MeetingPlatform, node: &AxNode) -> bool {

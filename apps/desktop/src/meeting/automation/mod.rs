@@ -34,7 +34,6 @@ const SYNC_POLL: Duration = Duration::from_secs(2);
 pub enum Signal {
     MicStarted(Vec<MicApp>),
     MicStopped(Vec<MicApp>),
-    Sleep(bool),
     Notification(String, Action),
 }
 
@@ -82,7 +81,6 @@ pub enum Observed {
         apps: Vec<MicApp>,
     },
     MicStopped(Vec<MicApp>),
-    Sleep(bool),
     Notification {
         key: String,
         action: Action,
@@ -307,12 +305,6 @@ impl MeetingAutomation {
                 self.detection.mic_stopped(&apps);
                 self.schedule_detection(cx);
                 cx.emit(Observed::MicStopped(apps));
-            }
-            Signal::Sleep(asleep) => {
-                cx.emit(Observed::Sleep(asleep));
-                if asleep && let Some(session) = self.capturing(cx) {
-                    cx.emit(Request::Stop(session));
-                }
             }
             Signal::Notification(key, action) => self.notification_action(key, action, cx),
         }
@@ -819,8 +811,6 @@ impl Platform for NativePlatform {
             let signal = match event {
                 anlg_detect::DetectEvent::MicStarted(apps) => Signal::MicStarted(convert(apps)),
                 anlg_detect::DetectEvent::MicStopped(apps) => Signal::MicStopped(convert(apps)),
-                #[cfg(target_os = "macos")]
-                anlg_detect::DetectEvent::SleepStateChanged { value } => Signal::Sleep(value),
             };
             sink(signal);
         }));

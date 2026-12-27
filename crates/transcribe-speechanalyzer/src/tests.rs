@@ -26,38 +26,14 @@ fn locale_matching_widens_only_for_bare_language_tags() {
 }
 
 #[test]
-fn session_locale_requires_a_system_settings_language() {
-    if !cfg!(target_os = "macos") {
-        let korean: anlg_language::Language = "ko".parse().unwrap();
-        assert_eq!(resolve_session_locale(&[korean]), None);
-        return;
-    }
-
-    let Ok(preferred) = preferred_locales() else {
-        return;
-    };
-
-    let unsupported: anlg_language::Language = "hi".parse().unwrap();
-    assert_eq!(resolve_session_locale(&[unsupported]), None);
-
-    if let Some(first) = preferred.first() {
-        let base = first.split('-').next().unwrap();
-        let language: anlg_language::Language = base.parse().unwrap();
-        assert_eq!(
-            resolve_session_locale(&[language]).as_deref(),
-            Some(first.as_str())
-        );
-
-        assert_eq!(resolve_session_locale(&[]).as_deref(), Some(first.as_str()));
-        assert_eq!(settings_locale().unwrap(), *first);
-    }
+fn session_locale_requires_system_locales() {
+    let korean: anlg_language::Language = "ko".parse().unwrap();
+    assert_eq!(resolve_session_locale(&[korean]), None);
 }
 
 #[test]
-fn settings_locale_requires_macos_system_languages() {
-    if !cfg!(target_os = "macos") {
-        assert!(matches!(settings_locale(), Err(Error::UnsupportedPlatform)));
-    }
+fn settings_locale_is_unsupported() {
+    assert!(matches!(settings_locale(), Err(Error::UnsupportedPlatform)));
 }
 
 #[test]

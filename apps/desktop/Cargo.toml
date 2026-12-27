@@ -105,7 +105,7 @@ anlg-camera-watermark-core = { workspace = true }
 anlg-db-app = { workspace = true }
 anlg-db-execute = { workspace = true }
 anlg-desktop-identity = { workspace = true }
-anlg-detect = { workspace = true, features = ["list", "mic", "screen", "sleep"] }
+anlg-detect = { workspace = true, features = ["list", "mic", "screen"] }
 anlg-export-core = { workspace = true }
 anlg-fs-sync-core = { workspace = true }
 anlg-hooks = { workspace = true }

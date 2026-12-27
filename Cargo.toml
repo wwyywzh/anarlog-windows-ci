@@ -31,7 +31,6 @@ anlg-audio-norm = { path = "crates/audio-norm", package = "audio-norm" }
 anlg-audio-snapshot = { path = "crates/audio-snapshot", package = "audio-snapshot" }
 anlg-audio-sync = { path = "crates/audio-sync", package = "audio-sync" }
 anlg-audio-utils = { path = "crates/audio-utils", package = "audio-utils" }
-anlg-bundle = { path = "crates/bundle", package = "bundle" }
 anlg-cloudsync = { path = "crates/cloudsync", package = "cloudsync" }
 anlg-data = { path = "crates/data", package = "data" }
 anlg-db-app = { path = "crates/db-app", package = "db-app" }
@@ -63,7 +62,6 @@ anlg-notification-interface = { path = "crates/notification-interface", package 
 anlg-observability = { path = "crates/observability", package = "observability" }
 anlg-onnx = { path = "crates/onnx", package = "onnx" }
 anlg-openrouter = { path = "crates/openrouter", package = "openrouter" }
-anlg-overlay-kit = { path = "crates/overlay-kit", package = "overlay-kit" }
 anlg-pyannote-local = { path = "crates/pyannote-local", package = "pyannote-local" }
 anlg-resampler = { path = "crates/resampler", package = "resampler" }
 anlg-storage = { path = "crates/storage", package = "storage" }

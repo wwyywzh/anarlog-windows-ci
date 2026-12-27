@@ -4,13 +4,12 @@
 use std::time::Duration;
 
 pub use crate::meeting_automation::NativeMeetingApp;
-pub use matching::BackgroundEffect;
 
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-mod matching;
-
-#[cfg(target_os = "macos")]
-mod macos;
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BackgroundEffect {
+    Blur,
+    Image,
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Outcome {
@@ -119,38 +118,18 @@ pub enum Error {
     PermissionRequired,
     #[error("Switching the camera isn't supported for this app")]
     UnsupportedApp,
-    #[cfg(not(target_os = "macos"))]
     #[error("Switching the meeting camera is unsupported on this platform")]
     Unsupported,
     #[error("Meeting camera accessibility action failed: {0}")]
     Accessibility(String),
 }
 
-#[cfg(target_os = "macos")]
-impl From<crate::meeting_automation::macos::AxFailure> for Error {
-    fn from(failure: crate::meeting_automation::macos::AxFailure) -> Self {
-        Error::Accessibility(failure.0)
-    }
-}
-
 pub type Result<T> = std::result::Result<T, Error>;
 
 pub fn is_supported() -> bool {
-    cfg!(target_os = "macos")
+    false
 }
 
-#[cfg(target_os = "macos")]
-pub fn select_camera(
-    app: NativeMeetingApp,
-    pid: i32,
-    camera: &str,
-    timeout: Duration,
-    cancelled: &dyn Fn() -> bool,
-) -> Result<Outcome> {
-    macos::select_camera(app, pid, camera, timeout, cancelled)
-}
-
-#[cfg(not(target_os = "macos"))]
 pub fn select_camera(
     _app: NativeMeetingApp,
     _pid: i32,
@@ -161,16 +140,6 @@ pub fn select_camera(
     Err(Error::Unsupported)
 }
 
-#[cfg(target_os = "macos")]
-pub fn read_background(
-    app: NativeMeetingApp,
-    pid: i32,
-    timeout: Duration,
-) -> Result<BackgroundReading> {
-    macos::read_background(app, pid, timeout)
-}
-
-#[cfg(not(target_os = "macos"))]
 pub fn read_background(
     _app: NativeMeetingApp,
     _pid: i32,
@@ -179,18 +148,6 @@ pub fn read_background(
     Err(Error::Unsupported)
 }
 
-#[cfg(target_os = "macos")]
-pub fn turn_off_background(
-    app: NativeMeetingApp,
-    pid: i32,
-    known: Option<BackgroundEffect>,
-    timeout: Duration,
-    cancelled: &dyn Fn() -> bool,
-) -> Result<BackgroundOutcome> {
-    macos::turn_off_background(app, pid, known, timeout, cancelled)
-}
-
-#[cfg(not(target_os = "macos"))]
 pub fn turn_off_background(
     _app: NativeMeetingApp,
     _pid: i32,

@@ -11,33 +11,7 @@ fn test_meeting_chat_message_validation() {
 }
 
 #[test]
-fn test_chat_mutation_is_enabled_only_for_macos_slack_huddles() {
-    for bundle_id in ["com.tinyspeck.slackmacgap", "com.slack.Slack", "slack"] {
-        assert_eq!(
-            supports_meeting_chat_mutation(bundle_id),
-            cfg!(target_os = "macos"),
-            "{bundle_id} should be eligible for AX chat mutation only on macOS"
-        );
-    }
-    for bundle_id in [
-        "us.zoom.xos",
-        "com.microsoft.teams2",
-        "Cisco-Systems.Spark",
-        "com.google.Chrome",
-        "com.hnc.Discord",
-        "zoom",
-        "google-chrome",
-        "com.anarlog.dev",
-    ] {
-        assert!(
-            !supports_meeting_chat_mutation(bundle_id),
-            "{bundle_id} should remain ineligible for AX chat mutation"
-        );
-    }
-}
-
-#[test]
-fn test_linux_and_windows_process_aliases_map_to_meeting_apps() {
+fn test_process_aliases_map_to_meeting_apps() {
     for (alias, platform, browser) in [
         ("slack", MeetingPlatform::Slack, false),
         ("/usr/bin/slack", MeetingPlatform::Slack, false),
@@ -132,11 +106,6 @@ fn test_chat_mutation_scope_requires_exactly_one_recognized_meeting_app() {
         ])
         .is_err()
     );
-
-    let bundle_ids = ["us.zoom.xos".to_string()];
-    let scoped_bundle = unique_recognized_meeting_bundle(&bundle_ids).unwrap();
-    assert_eq!(scoped_bundle, "us.zoom.xos");
-    assert!(!supports_meeting_chat_mutation(scoped_bundle));
 }
 
 #[test]

@@ -55,10 +55,7 @@ fn language_support_per_model() {
 
 #[test]
 fn live_support_is_gated_by_platform() {
-    assert_eq!(
-        SoniqoModel::ParakeetStreaming.supports_live_on_current_platform(),
-        cfg!(all(target_os = "macos", target_arch = "aarch64")),
-    );
+    assert!(!SoniqoModel::ParakeetStreaming.supports_live_on_current_platform());
     assert!(!SoniqoModel::ParakeetBatch.supports_live_on_current_platform());
 }
 

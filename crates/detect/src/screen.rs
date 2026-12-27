@@ -123,7 +123,6 @@ impl ScreenShareSampler {
     }
 }
 
-#[cfg(any(target_os = "macos", target_os = "windows"))]
 pub fn capture_meeting_window(
     inspection: &MeetingAccessibilityInspection,
 ) -> Result<RgbaImage, String> {
@@ -157,13 +156,6 @@ pub fn capture_meeting_window(
     .ok_or_else(|| "meeting window not found".to_string())?;
 
     window.capture_image().map_err(|error| error.to_string())
-}
-
-#[cfg(not(any(target_os = "macos", target_os = "windows")))]
-pub fn capture_meeting_window(
-    _inspection: &MeetingAccessibilityInspection,
-) -> Result<RgbaImage, String> {
-    Err("screen share capture is not supported on this platform".to_string())
 }
 
 pub fn encode_capture_jpeg(image: &RgbaImage) -> Result<(Vec<u8>, u32, u32), String> {
