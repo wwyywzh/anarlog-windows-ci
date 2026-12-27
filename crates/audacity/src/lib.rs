@@ -75,15 +75,6 @@ impl Project {
         fs::write(&commands_path, self.render_commands()?)?;
         fs::write(&script_path, PYTHON_HELPER)?;
 
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-
-            let mut permissions = fs::metadata(&script_path)?.permissions();
-            permissions.set_mode(0o755);
-            fs::set_permissions(&script_path, permissions)?;
-        }
-
         Ok(Bundle {
             commands_path,
             script_path,

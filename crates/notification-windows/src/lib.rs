@@ -4,7 +4,6 @@ mod callbacks;
 mod icon;
 mod layout;
 
-#[cfg(target_os = "windows")]
 mod r#impl;
 
 pub use callbacks::{
@@ -13,5 +12,4 @@ pub use callbacks::{
     setup_notification_option_selected_handler, setup_notification_timeout_handler,
 };
 
-#[cfg(target_os = "windows")]
 pub use r#impl::{dismiss_all, show};

@@ -6,7 +6,6 @@ edition = "2024"
 [features]
 default = ["onnx"]
 onnx = ["dep:anlg-onnx", "dep:knf-rs"]
-coreml = ["onnx", "anlg-onnx/coreml"]
 directml = ["onnx", "anlg-onnx/directml"]
 
 [dependencies]

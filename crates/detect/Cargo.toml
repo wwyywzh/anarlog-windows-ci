@@ -30,15 +30,13 @@ anlg-language = { workspace = true }
 
 image = { workspace = true, features = ["jpeg"], optional = true }
 xcap = { workspace = true, optional = true }
+winreg = "0.55"
+wasapi = { workspace = true }
+windows = { workspace = true, features = ["Win32_Foundation", "Win32_System_Com", "Win32_UI_Accessibility", "Win32_UI_WindowsAndMessaging"] }
 
 [dev-dependencies]
 anlg-db-core = { workspace = true }
 tempfile = { workspace = true }
-
-[target.'cfg(target_os = "windows")'.dependencies]
-winreg = "0.55"
-wasapi = { workspace = true }
-windows = { workspace = true, features = ["Win32_Foundation", "Win32_System_Com", "Win32_UI_Accessibility", "Win32_UI_WindowsAndMessaging"] }
 
 [[example]]
 name = "detector"

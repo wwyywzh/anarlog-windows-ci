@@ -74,52 +74,14 @@ fn decode_to_mp3_file(
     max_duration: Option<Duration>,
     on_progress: Option<impl FnMut(f64)>,
 ) -> Result<()> {
-    with_afconvert_fallback(path, on_progress, |path, on_progress| {
-        let file = File::create(tmp_path)?;
-        let writer = BufWriter::new(file);
-        let bytes_written = decode_with_rodio(path, max_duration, writer, on_progress)?;
-        if bytes_written == 0 {
-            let _ = std::fs::remove_file(tmp_path);
-            return Err(Error::EmptyInput);
-        }
-        Ok(())
-    })
-}
-
-fn with_afconvert_fallback<F, T>(
-    source_path: &Path,
-    mut on_progress: Option<impl FnMut(f64)>,
-    mut try_fn: F,
-) -> Result<T>
-where
-    F: FnMut(&Path, Option<&mut dyn FnMut(f64)>) -> Result<T>,
-{
-    match try_fn(
-        source_path,
-        on_progress.as_mut().map(|p| p as &mut dyn FnMut(f64)),
-    ) {
-        Ok(val) => Ok(val),
-        Err(first_err) => {
-            if matches!(first_err, Error::Opus(_)) {
-                return Err(first_err);
-            }
-            #[cfg(target_os = "macos")]
-            {
-                let wav_path = anlg_afconvert::to_wav(source_path)
-                    .map_err(|e| Error::AfconvertFailed(e.to_string()))?;
-                let result = try_fn(
-                    &wav_path,
-                    on_progress.as_mut().map(|p| p as &mut dyn FnMut(f64)),
-                );
-                let _ = std::fs::remove_file(&wav_path);
-                result
-            }
-            #[cfg(not(target_os = "macos"))]
-            {
-                Err(first_err)
-            }
-        }
+    let file = File::create(tmp_path)?;
+    let writer = BufWriter::new(file);
+    let bytes_written = decode_with_rodio(path, max_duration, writer, on_progress)?;
+    if bytes_written == 0 {
+        let _ = std::fs::remove_file(tmp_path);
+        return Err(Error::EmptyInput);
     }
+    Ok(())
 }
 
 fn decode_with_rodio<W: Write>(

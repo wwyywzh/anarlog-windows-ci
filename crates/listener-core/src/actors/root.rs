@@ -979,31 +979,6 @@ mod tests {
         );
     }
 
-    #[cfg(unix)]
-    #[tokio::test]
-    async fn unreadable_cleanup_paths_do_not_clear_prior_failures() {
-        let dir = tempfile::tempdir().unwrap();
-        let sessions = dir.path().join("sessions");
-        std::os::unix::fs::symlink(&sessions, &sessions).unwrap();
-        let runtime = Arc::new(Runtime(dir.path().to_path_buf(), Default::default()));
-        let (retry, failed) = cleanup_interrupted_audio(
-            runtime.clone(),
-            HashSet::new(),
-            HashMap::from([("session".to_string(), true)]),
-        )
-        .await;
-        assert!(retry);
-        assert!(failed.contains_key("session"));
-        assert!(
-            runtime
-                .1
-                .lock()
-                .unwrap()
-                .iter()
-                .all(|(_, error)| error.starts_with("audio_deletion_failed:"))
-        );
-    }
-
     #[tokio::test]
     async fn root_remains_available_when_startup_cleanup_fails() {
         let dir = tempfile::tempdir().unwrap();

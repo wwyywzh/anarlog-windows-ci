@@ -1,5 +1,3 @@
-#![cfg_attr(not(target_os = "windows"), allow(dead_code))]
-
 use std::time::Duration;
 
 use anlg_notification_interface::{Notification, NotificationLabels};

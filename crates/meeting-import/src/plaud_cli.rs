@@ -263,11 +263,7 @@ fn path_for_binary(binary: &Path) -> std::ffi::OsString {
 }
 
 fn find_plaud_in_dirs(dirs: impl IntoIterator<Item = PathBuf>) -> Option<PathBuf> {
-    let names = if cfg!(windows) {
-        ["plaud.exe", "plaud.cmd", "plaud"].as_slice()
-    } else {
-        ["plaud"].as_slice()
-    };
+    let names = ["plaud.exe", "plaud.cmd", "plaud"];
     for dir in dirs {
         for name in names {
             let candidate = dir.join(name);
@@ -312,59 +308,5 @@ mod tests {
     fn rejects_arbitrary_binaries() {
         assert!(is_allowed_binary(Path::new("/usr/local/bin/plaud")));
         assert!(!is_allowed_binary(Path::new("/usr/bin/bash")));
-    }
-
-    #[cfg(unix)]
-    #[tokio::test]
-    async fn imports_from_official_cli_output() {
-        let dir = std::env::temp_dir().join(format!(
-            "plaud-cli-{}",
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap()
-                .as_nanos()
-        ));
-        std::fs::create_dir_all(&dir).unwrap();
-        let binary = dir.join("plaud");
-        std::fs::write(
-            &binary,
-            r#"#!/bin/sh
-set -e
-cmd="$1"
-case "$cmd" in
-  me)
-    printf '\nUser Info:\n\n  id: user-1\n  email: ada@example.com\n  name: Ada\n'
-    ;;
-  files)
-    printf 'Files on this page: 1\n\n  rec1234567890                    Weekly standup                      2026-08-01    32m10s\n\nPage 1\n'
-    ;;
-  file)
-    printf '\nFile Details:\n\n  id:           rec1234567890\n  name:         Weekly standup\n  created_at:   2026-08-01T10:00:00Z\n  start_at:     -\n  transcript:   available\n  summary:      available\n'
-    ;;
-  transcript)
-    printf '\nTranscript: Weekly standup\n\n[00:01 - 00:04] Ada: Let us ship it.\n'
-    ;;
-  summary)
-    printf '\nSummary: Weekly standup\n\n## Action items\n- Prepare the release\n'
-    ;;
-  *)
-    exit 1
-    ;;
-esac
-"#,
-        )
-        .unwrap();
-        use std::os::unix::fs::PermissionsExt;
-        let mut permissions = std::fs::metadata(&binary).unwrap().permissions();
-        permissions.set_mode(0o755);
-        std::fs::set_permissions(&binary, permissions).unwrap();
-
-        let (files, warnings) = import_new_meetings(&binary, &HashSet::new()).await.unwrap();
-        assert_eq!(files.len(), 1);
-        assert_eq!(files[0].path, "cli://plaud/rec1234567890.json");
-        assert!(files[0].content.contains("Weekly standup"));
-        assert!(files[0].content.contains("Prepare the release"));
-        assert!(warnings.is_empty());
-        std::fs::remove_dir_all(&dir).ok();
     }
 }

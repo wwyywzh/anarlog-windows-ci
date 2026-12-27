@@ -1,7 +1,3 @@
-#![cfg(not(target_os = "windows"))]
-
-#[cfg(debug_assertions)]
-mod journey;
 mod platform;
 mod scenarios;
 mod tree;
@@ -440,16 +436,6 @@ impl Harness {
                 }),
             ]);
         }
-    }
-
-    #[cfg(target_os = "macos")]
-    pub fn title_bar_double_clicks(&self) -> usize {
-        self.platform
-            .windows
-            .borrow()
-            .iter()
-            .map(|(_, state)| state.borrow().title_bar_double_clicks)
-            .sum()
     }
 
     pub fn click(&self, position: gpui::Point<gpui::Pixels>) {

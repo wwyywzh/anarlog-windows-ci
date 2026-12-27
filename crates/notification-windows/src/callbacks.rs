@@ -1,5 +1,3 @@
-#![cfg_attr(not(target_os = "windows"), allow(dead_code))]
-
 use std::sync::Mutex;
 
 type NotificationCallback = Mutex<Option<Box<dyn Fn(String) + Send + Sync>>>;

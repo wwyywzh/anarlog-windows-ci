@@ -101,7 +101,7 @@ impl Services {
 }
 
 fn tag_locale(name: Option<&str>) -> Locale {
-    if matches!(name, Some("C" | "POSIX")) || (name.is_none() && cfg!(target_os = "linux")) {
+    if matches!(name, Some("C" | "POSIX")) {
         return icu_locale_core::locale!("en-US-posix");
     }
     name.and_then(|name| name.parse().ok())

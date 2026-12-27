@@ -800,11 +800,6 @@ fn the_empty_sidebar_opens_on_request_and_creates_a_folder_without_leaving_home(
         .bounds()
         .unwrap();
     assert_eq!(toggle.size(), add.size());
-    #[cfg(target_os = "macos")]
-    {
-        assert_eq!(center(toggle).y, center(add).y);
-        assert!(toggle.x1 < add.x0);
-    }
     app.click(center(add));
     let tree = app.tree();
     assert!(tree.root().items(Role::Dialog).is_empty());
@@ -1407,13 +1402,7 @@ fn the_dock_leads_with_record_on_home_and_stop_on_the_note_it_opens() {
         "{record:?} {ask:?}"
     );
 
-    let new_note = || {
-        app.keys(&[if cfg!(target_os = "macos") {
-            "cmd-n"
-        } else {
-            "ctrl-n"
-        }])
-    };
+    let new_note = || app.keys(&["ctrl-n"]);
     let notes = note_count(&app);
     new_note();
     assert!(
@@ -1493,11 +1482,7 @@ fn the_end_of_a_long_note_clears_a_floating_record_bar_and_only_that() {
 fn the_home_dock_names_the_ask_and_record_shortcuts() {
     let app = Harness::start();
     let tree = app.tree();
-    let (ask, record) = if cfg!(target_os = "macos") {
-        ("⌘J", "⌘N")
-    } else {
-        ("Ctrl+J", "Ctrl+N")
-    };
+    let (ask, record) = ("Ctrl+J", "Ctrl+N");
     assert_eq!(
         tree.find(Role::Button, "Ask anything")
             .raw()
@@ -1541,11 +1526,7 @@ fn the_home_dock_names_the_ask_and_record_shortcuts() {
 fn going_home_while_new_note_waits_on_the_title_save_creates_no_note() {
     let _capture_lock = futures::executor::block_on(CAPTURE_TEST_LOCK.lock());
     let app = Harness::start();
-    let new_note = if cfg!(target_os = "macos") {
-        "cmd-n"
-    } else {
-        "ctrl-n"
-    };
+    let new_note = "ctrl-n";
     app.keys(&[new_note]);
     let notes = note_count(&app);
     app.set_value(
@@ -1896,39 +1877,6 @@ fn a_persistent_notice_covers_neither_the_dock_nor_the_chat_composer() {
     );
 }
 
-#[cfg(target_os = "macos")]
-#[test]
-fn a_double_click_on_the_empty_top_row_acts_like_the_macos_title_bar() {
-    let app = Harness::start();
-    let toggle = app
-        .tree()
-        .find(Role::Button, "Show sidebar")
-        .raw()
-        .bounds()
-        .unwrap();
-    app.double_click(center(toggle));
-    app.tree().find(Role::Button, "Show sidebar");
-    assert_eq!(app.title_bar_double_clicks(), 0);
-
-    let beside = |x: f64| gpui::point(gpui::px(x as f32), center(toggle).y);
-    app.double_click(beside(toggle.x1 + 40.));
-    assert_eq!(app.title_bar_double_clicks(), 1);
-    let timeline = app
-        .tree()
-        .find(Role::List, "Timeline")
-        .raw()
-        .bounds()
-        .unwrap();
-    app.double_click(beside((timeline.x0 + timeline.x1) / 2.));
-    assert_eq!(app.title_bar_double_clicks(), 2);
-
-    app.scroll(-2000.);
-    app.scroll(-2000.);
-    app.tree().find(Role::Button, "Scroll to top");
-    app.double_click(beside((timeline.x0 + timeline.x1) / 2.));
-    assert_eq!(app.title_bar_double_clicks(), 3);
-}
-
 #[test]
 fn home_starts_in_the_title_row_only_clear_of_its_controls() {
     let app = Harness::start();
@@ -1964,127 +1912,9 @@ fn home_starts_in_the_title_row_only_clear_of_its_controls() {
     let top = bounds(Role::Button, "Scroll to top");
     assert_eq!(center(top).y, center(toggle).y);
     assert!(top.x0 > toggle.x1, "{top:?} clear of {toggle:?}");
-    #[cfg(target_os = "macos")]
-    {
-        let clicks = app.title_bar_double_clicks();
-        app.double_click(center(toggle));
-        assert_eq!(app.title_bar_double_clicks(), clicks);
-        let toggle = bounds(Role::Button, "Show sidebar");
-        let top = bounds(Role::Button, "Scroll to top");
-        let heading = gpui::px(((toggle.x1 + top.x0) / 2.) as f32);
-        app.double_click(gpui::point(heading, center(toggle).y));
-        assert_eq!(app.title_bar_double_clicks(), clicks + 1);
-    }
     let toggle = bounds(Role::Button, "Show sidebar");
     app.click(center(toggle));
     app.tree().find(Role::Button, "Hide sidebar");
-}
-
-#[cfg(target_os = "macos")]
-#[test]
-fn only_a_drag_from_empty_macos_title_bar_space_moves_the_window() {
-    use gpui::{MouseButton, PlatformInput};
-
-    let app = Harness::start();
-    let window = app.platform.window(app.window.into());
-    let modifiers = gpui::Modifiers::default();
-    let down = |button, position| {
-        PlatformInput::MouseDown(gpui::MouseDownEvent {
-            button,
-            position,
-            modifiers,
-            click_count: 1,
-            first_mouse: false,
-        })
-    };
-    let up = |button, position| {
-        PlatformInput::MouseUp(gpui::MouseUpEvent {
-            button,
-            position,
-            modifiers,
-            click_count: 1,
-        })
-    };
-    let drag = |from, to| {
-        app.hover(from);
-        app.pointer([
-            down(MouseButton::Left, from),
-            PlatformInput::MouseMove(gpui::MouseMoveEvent {
-                position: to,
-                pressed_button: Some(MouseButton::Left),
-                modifiers,
-            }),
-            up(MouseButton::Left, to),
-        ]);
-    };
-    let toggle = app
-        .tree()
-        .find(Role::Button, "Show sidebar")
-        .raw()
-        .bounds()
-        .unwrap();
-    let empty = gpui::point(gpui::px((toggle.x1 + 40.) as f32), center(toggle).y);
-    let below = center(
-        app.tree()
-            .find(Role::List, "Timeline")
-            .raw()
-            .bounds()
-            .unwrap(),
-    );
-
-    let middle = gpui::point(below.x, center(toggle).y);
-    drag(middle, below);
-    assert_eq!(window.borrow().moves, 1);
-    drag(empty, below);
-    assert_eq!(window.borrow().moves, 2);
-    drag(center(toggle), empty);
-    assert_eq!(window.borrow().moves, 2);
-    app.pointer([
-        down(MouseButton::Left, empty),
-        up(MouseButton::Right, empty),
-    ]);
-    drag(center(toggle), empty);
-    assert_eq!(window.borrow().moves, 2);
-
-    app.open(Route::Settings("ai".into()));
-    let add = app
-        .tree()
-        .find(Role::Button, "Add model")
-        .raw()
-        .bounds()
-        .unwrap();
-    drag(center(add), below);
-    assert_eq!(window.borrow().moves, 2);
-
-    let dir = tempfile::tempdir().unwrap();
-    let zoom = dir.path().join("zoom.json");
-    std::fs::write(&zoom, "0.5").unwrap();
-    app.app
-        .update(|cx| cx.set_global(desktop_gpui::zoom::Zoom::load(zoom)));
-    let search = app
-        .tree()
-        .find(Role::TextInput, "Search settings")
-        .raw()
-        .bounds()
-        .unwrap();
-    drag(center(search), below);
-    assert_eq!(window.borrow().moves, 2);
-    app.press(app.tree().find(Role::Button, "Go home").id);
-    app.open(Route::Session(SessionId("s-sync".into())));
-    let tree = app.tree();
-    let title = tree
-        .find(Role::TextInput, "Session title")
-        .raw()
-        .bounds()
-        .unwrap();
-    let home = tree.find(Role::Button, "Home").raw().bounds().unwrap();
-    drag(center(title), below);
-    assert_eq!(window.borrow().moves, 2);
-    drag(
-        gpui::point(gpui::px(home.x1 as f32 + 40.), center(home).y),
-        below,
-    );
-    assert_eq!(window.borrow().moves, 3);
 }
 
 fn folder_name(tree: &crate::tree::Tree) -> crate::tree::Node<'_> {
@@ -2114,36 +1944,6 @@ fn the_blank_folder_header_is_title_bar_space_and_leaves_rename_to_the_name() {
     let app = Harness::start();
     app.open(Route::Folders);
     open_research_settings(&app);
-    #[cfg(target_os = "macos")]
-    let window = app.platform.window(app.window.into());
-    #[cfg(target_os = "macos")]
-    let drag = |from: gpui::Point<gpui::Pixels>| {
-        use gpui::{MouseButton, PlatformInput};
-        let modifiers = gpui::Modifiers::default();
-        let to = gpui::point(from.x + gpui::px(40.), from.y + gpui::px(200.));
-        app.hover(from);
-        app.pointer([
-            PlatformInput::MouseDown(gpui::MouseDownEvent {
-                button: MouseButton::Left,
-                position: from,
-                modifiers,
-                click_count: 1,
-                first_mouse: false,
-            }),
-            PlatformInput::MouseMove(gpui::MouseMoveEvent {
-                position: to,
-                pressed_button: Some(MouseButton::Left),
-                modifiers,
-            }),
-            PlatformInput::MouseUp(gpui::MouseUpEvent {
-                button: MouseButton::Left,
-                position: to,
-                modifiers,
-                click_count: 1,
-            }),
-        ]);
-        window.borrow().moves
-    };
     for width in [560., 820., 1408.] {
         app.app.update(|cx| {
             app.window
@@ -2171,13 +1971,6 @@ fn the_blank_folder_header_is_title_bar_space_and_leaves_rename_to_the_name() {
         let tree = app.tree();
         assert_eq!(tree.focus, folder_name(&tree).id);
         app.key_press("escape");
-        #[cfg(target_os = "macos")]
-        {
-            let moves = window.borrow().moves;
-            assert_eq!(drag(center(name)), moves, "{width}");
-            assert_eq!(drag(center(share)), moves, "{width}");
-            assert_eq!(drag(blank), moves + 1, "{width}");
-        }
     }
 }
 
@@ -2432,10 +2225,7 @@ fn the_navigation_keeps_folders_and_settings_and_the_other_pages_open_elsewhere(
     app.press(app.tree().find(Role::Button, "Home").id);
     assert_eq!(current_route(&app), Route::Home);
 
-    for (name, page) in [
-        ("Folders", Route::Folders),
-        ("Templates", Route::Templates),
-    ] {
+    for (name, page) in [("Folders", Route::Folders), ("Templates", Route::Templates)] {
         app.open(Route::settings("app"));
         app.scroll_at(gpui::point(gpui::px(100.), gpui::px(400.)), -600.);
         let tree = app.tree();
@@ -2575,17 +2365,6 @@ fn note_actions_stay_in_the_home_row_and_out_of_docked_chat() {
         (540., true),
         (820., true),
     ] {
-        #[cfg(target_os = "linux")]
-        if width == 820. {
-            decorate(
-                &app,
-                gpui::Decorations::Client {
-                    tiling: Default::default(),
-                },
-                gpui::WindowButtonLayout::linux_default(),
-                gpui::WindowControls::default(),
-            );
-        }
         app.app.update(|cx| {
             app.window
                 .update(cx, |_, window, cx| {
@@ -2621,15 +2400,8 @@ fn note_actions_stay_in_the_home_row_and_out_of_docked_chat() {
             );
         }
         assert!(more.x1 <= width as f64);
-        if cfg!(target_os = "linux") && width == 820. {
-            for name in ["Minimize", "Maximize", "Close"] {
-                let control = bounds(Role::Button, name);
-                assert!(control.y1 <= home.y0 && control.y1 <= tabs.y0);
-            }
-        } else {
-            assert!(tree.try_find(Role::Button, "Minimize").is_none());
-            assert!(home.y0 < 32.);
-        }
+        assert!(tree.try_find(Role::Button, "Minimize").is_none());
+        assert!(home.y0 < 32.);
         if width >= 820. {
             let chat = bounds(Role::Complementary, "Chat");
             assert!(more.x1 <= chat.x0);
@@ -2645,15 +2417,6 @@ fn note_actions_stay_in_the_home_row_and_out_of_docked_chat() {
                     "{name}: {home:?} {control:?}"
                 );
                 edge = control.x1;
-            }
-            #[cfg(target_os = "macos")]
-            {
-                let history = bounds(Role::Button, "Chat history");
-                let close = bounds(Role::Button, "Close chat");
-                let gap = gpui::px(((history.x1 + close.x0) / 2.) as f32);
-                let before = app.title_bar_double_clicks();
-                app.double_click(gpui::point(gap, center(history).y));
-                assert_eq!(app.title_bar_double_clicks(), before + 1);
             }
         } else if docked {
             assert!(more.y1 <= bounds(Role::Complementary, "Chat").y0);
@@ -2685,11 +2448,7 @@ fn the_note_picker_blocks_docked_chat_actions() {
         .raw()
         .bounds()
         .unwrap();
-    app.keys(&[if cfg!(target_os = "macos") {
-        "cmd-k"
-    } else {
-        "ctrl-k"
-    }]);
+    app.keys(&["ctrl-k"]);
     app.tree().find(Role::Dialog, "Search notes and pages...");
     app.click(center(close));
     app.tree().find(Role::Complementary, "Chat");
@@ -3257,11 +3016,7 @@ fn every_page_names_its_controls() {
 #[test]
 fn open_note_dialog_is_a_dialog_whose_highlight_is_read() {
     let app = Harness::start();
-    app.keys(&[if cfg!(target_os = "macos") {
-        "cmd-k"
-    } else {
-        "ctrl-k"
-    }]);
+    app.keys(&["ctrl-k"]);
     let tree = app.tree();
     let dialog = tree.find(Role::Dialog, "Search notes and pages...");
     let input = dialog.find(Role::TextInput, "Search notes and pages");
@@ -3782,12 +3537,6 @@ fn korean_localization_smoke_updates_settings_ui_menus_and_accesskit_language() 
             .effective_language(),
         Some("en")
     );
-    #[cfg(not(target_os = "windows"))]
-    assert_eq!(
-        tree.find(Role::Switch, "Stop recording when the meeting ends")
-            .effective_language(),
-        Some("en")
-    );
 
     app.press(tree.find(Role::Button, "Go home").id);
     let workspace_tree = app.tree();
@@ -4193,268 +3942,3 @@ fn allow_notifications_shows_the_disabled_flag_inverted() {
         Some(gpui::Toggled::False)
     );
 }
-
-#[cfg(target_os = "linux")]
-fn decorate(
-    app: &Harness,
-    decorations: gpui::Decorations,
-    layout: gpui::WindowButtonLayout,
-    controls: gpui::WindowControls,
-) {
-    app.platform.button_layout.set(Some(layout));
-    let state = app.platform.window(app.window.into());
-    let mut state = state.borrow_mut();
-    state.decorations = decorations;
-    state.controls = controls;
-}
-
-#[cfg(target_os = "linux")]
-fn title_row(app: &Harness) -> Vec<String> {
-    app.tree()
-        .root()
-        .items(Role::Button)
-        .into_iter()
-        .filter(|button| button.raw().bounds().is_some_and(|bounds| bounds.y1 <= 40.))
-        .map(|button| button.label().to_owned())
-        .filter(|label| ["Minimize", "Maximize", "Close", "Show sidebar"].contains(&label.as_str()))
-        .collect()
-}
-
-#[cfg(target_os = "linux")]
-#[test]
-fn client_drawn_window_buttons_follow_the_desktop_layout_and_supported_controls() {
-    use gpui::{Decorations, WindowButtonLayout, WindowControls};
-
-    let app = Harness::start();
-    let client = Decorations::Client {
-        tiling: Default::default(),
-    };
-    let all = WindowControls::default();
-    let cases = [
-        (
-            WindowButtonLayout::parse("appmenu:close").unwrap(),
-            all,
-            vec!["Close"],
-        ),
-        (
-            WindowButtonLayout::parse("close,minimize,maximize:").unwrap(),
-            all,
-            vec!["Close", "Minimize", "Maximize"],
-        ),
-        (
-            WindowButtonLayout::linux_default(),
-            all,
-            vec!["Minimize", "Maximize", "Close"],
-        ),
-        (
-            WindowButtonLayout::linux_default(),
-            WindowControls {
-                minimize: false,
-                maximize: false,
-                ..all
-            },
-            vec!["Close"],
-        ),
-    ];
-    for (layout, controls, expected) in cases {
-        decorate(&app, client, layout, controls);
-        assert_eq!(title_row(&app), expected, "{layout:?} with {controls:?}");
-        let tree = app.tree();
-        let bounds = |name| tree.find(Role::Button, name).raw().bounds().unwrap();
-        let sidebar = bounds("Show sidebar");
-        assert!(sidebar.y0 >= 32.);
-        let mut previous = None;
-        for name in expected {
-            let control = bounds(name);
-            assert_eq!((control.y0, control.y1, control.width()), (0., 32., 46.));
-            assert_eq!(control.x0 < 200., layout.left[0].is_some());
-            if let Some(edge) = previous {
-                assert_eq!(control.x0, edge);
-            }
-            previous = Some(control.x1);
-        }
-    }
-}
-
-#[cfg(target_os = "linux")]
-#[test]
-fn a_desktop_drawn_title_bar_leaves_window_buttons_and_dragging_to_the_desktop() {
-    use gpui::{Decorations, MouseButton, WindowButtonLayout, WindowControls};
-
-    let app = Harness::start();
-    let gnome = WindowButtonLayout::parse("appmenu:close").unwrap();
-    let press = |position, button| {
-        app.pointer([
-            gpui::PlatformInput::MouseDown(gpui::MouseDownEvent {
-                button,
-                position,
-                modifiers: gpui::Modifiers::default(),
-                click_count: 1,
-                first_mouse: false,
-            }),
-            gpui::PlatformInput::MouseUp(gpui::MouseUpEvent {
-                button,
-                position,
-                modifiers: gpui::Modifiers::default(),
-                click_count: 1,
-            }),
-        ])
-    };
-    let window = app.platform.window(app.window.into());
-
-    decorate(&app, Decorations::Server, gnome, WindowControls::default());
-    assert_eq!(title_row(&app), ["Show sidebar"]);
-    let toggle = app
-        .tree()
-        .find(Role::Button, "Show sidebar")
-        .raw()
-        .bounds()
-        .unwrap();
-    let beside_toggle = gpui::point(gpui::px(toggle.x1 as f32 + 24.), gpui::px(20.));
-    press(beside_toggle, MouseButton::Left);
-    press(beside_toggle, MouseButton::Right);
-    assert_eq!(window.borrow().moves, 0);
-    assert_eq!(window.borrow().window_menu, None);
-
-    decorate(
-        &app,
-        Decorations::Client {
-            tiling: Default::default(),
-        },
-        gnome,
-        WindowControls::default(),
-    );
-    assert_eq!(title_row(&app), ["Close"]);
-    let shifted = app
-        .tree()
-        .find(Role::Button, "Show sidebar")
-        .raw()
-        .bounds()
-        .unwrap();
-    assert_eq!(shifted.y0 - toggle.y0, 32.);
-    press(beside_toggle, MouseButton::Left);
-    assert_eq!(window.borrow().moves, 1);
-    press(beside_toggle, MouseButton::Right);
-    assert_eq!(window.borrow().window_menu, Some(beside_toggle));
-    decorate(
-        &app,
-        Decorations::Client {
-            tiling: Default::default(),
-        },
-        WindowButtonLayout::linux_default(),
-        WindowControls::default(),
-    );
-    app.double_click(beside_toggle);
-    assert!(window.borrow().maximized);
-    let restore = app
-        .tree()
-        .find(Role::Button, "Restore")
-        .raw()
-        .bounds()
-        .unwrap();
-    app.click(center(restore));
-    assert!(!window.borrow().maximized);
-    assert_eq!(
-        app.tree().find(Role::Button, "Maximize").raw().bounds(),
-        Some(restore)
-    );
-
-    decorate(
-        &app,
-        Decorations::Client {
-            tiling: Default::default(),
-        },
-        WindowButtonLayout::parse(":").unwrap(),
-        WindowControls::default(),
-    );
-    assert!(title_row(&app).is_empty());
-    let moves = window.borrow().moves;
-    press(beside_toggle, MouseButton::Left);
-    assert_eq!(window.borrow().moves, moves + 1);
-    app.double_click(beside_toggle);
-    assert!(window.borrow().maximized);
-}
-
-#[cfg(target_os = "linux")]
-#[test]
-fn linux_drops_the_app_menus_but_keeps_their_shortcuts_and_help_links() {
-    use gpui::{Decorations, WindowButtonLayout, WindowControls};
-
-    let _capture_lock = futures::executor::block_on(CAPTURE_TEST_LOCK.lock());
-    let app = Harness::start();
-    pin_language(&app, "en");
-    decorate(
-        &app,
-        Decorations::Server,
-        WindowButtonLayout::parse("appmenu:close").unwrap(),
-        WindowControls::default(),
-    );
-    let tree = app.tree();
-    for menu in ["File", "Edit", "View", "Help"] {
-        assert!(
-            tree.try_find(Role::Button, menu).is_none(),
-            "{menu}: {}",
-            tree.outline()
-        );
-    }
-    app.keys(&["alt-f"]);
-    assert!(app.tree().try_find(Role::Menu, "File").is_none());
-
-    app.keys(&["ctrl-\\"]);
-    app.tree().find(Role::Button, "Hide sidebar");
-    app.keys(&["ctrl-\\"]);
-    app.tree().find(Role::Button, "Show sidebar");
-    app.keys(&["ctrl-n"]);
-    assert!(matches!(current_route(&app), Route::Session(_)));
-    app.keys(&["ctrl-,"]);
-    assert_eq!(current_route(&app), Route::settings("app"));
-
-    let back = app
-        .tree()
-        .find(Role::Button, "Go home")
-        .raw()
-        .bounds()
-        .unwrap();
-    assert!(back.y0 < 40., "{back:?}");
-
-    app.app.update(|cx| {
-        app.window
-            .update(cx, |_, window, cx| {
-                window.resize(gpui::size(gpui::px(910.), gpui::px(1600.)));
-                window.bounds_changed(cx);
-            })
-            .unwrap()
-    });
-    app.settle();
-    for (row, url) in [
-        ("Documentation", "https://docs.anarlog.so"),
-        ("Report a Bug", "https://anarlog.so/discord"),
-        ("Suggest a Feature", "https://anarlog.so/discord"),
-    ] {
-        app.press(
-            app.tree()
-                .find(Role::Group, row)
-                .find(Role::Button, "Open")
-                .id,
-        );
-        assert_eq!(
-            app.platform.opened_urls.borrow().last().map(String::as_str),
-            Some(url),
-            "{row}"
-        );
-    }
-
-    let quits = std::rc::Rc::new(std::cell::Cell::new(0));
-    app.app.update(|cx| {
-        let quits = quits.clone();
-        cx.on_action(move |_: &desktop_gpui::native_events::Quit, _| quits.set(quits.get() + 1));
-    });
-    app.press(
-        app.tree()
-            .find(Role::Group, "Quit Anarlog")
-            .find(Role::Button, "Quit")
-            .id,
-    );
-    assert_eq!(quits.get(), 1);
-}
-

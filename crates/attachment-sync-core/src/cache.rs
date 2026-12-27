@@ -203,11 +203,6 @@ pub fn snapshot_verified_file(
     }
     let mut options = std::fs::OpenOptions::new();
     options.create_new(true).write(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        options.mode(0o600);
-    }
     let cache_guard = SharedUploadCacheFileGuard::new(cache_path.to_path_buf());
     let mut cache = options.open(cache_path)?;
     let mut hasher = Sha256::new();
@@ -252,11 +247,6 @@ pub fn private_cache_path(root: &Path, cache_id: &str) -> Result<PathBuf> {
 
 pub async fn create_shared_upload_cache_root(path: &Path) -> Result<()> {
     tokio::fs::create_dir_all(path).await?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        tokio::fs::set_permissions(path, std::fs::Permissions::from_mode(0o700)).await?;
-    }
     Ok(())
 }
 
@@ -413,13 +403,6 @@ pub fn hex_digest(bytes: &[u8]) -> String {
         })
 }
 
-#[cfg(unix)]
-pub fn sync_destination_directory(path: &Path) -> Result<()> {
-    std::fs::File::open(path)?.sync_all()?;
-    Ok(())
-}
-
-#[cfg(not(unix))]
 pub fn sync_destination_directory(_path: &Path) -> Result<()> {
     Ok(())
 }

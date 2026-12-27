@@ -2,16 +2,19 @@
 
 ## Role
 
-Database substrate layer. Owns `Db`/`DbPool`, SQLite open options, pool lifecycle, storage-recreation primitives, and per-connection SQLite wiring. CloudSync integration belongs here because it is part of how the database is opened, not how queries are exposed.
+Database substrate layer. Owns `Db`/`DbPool`, SQLite open options, pool lifecycle,
+storage-recreation primitives, and per-connection SQLite wiring. CloudSync integration belongs
+here because it is part of how the database is opened, not how queries are exposed.
 
 ## Owns
 
 - Opening local and in-memory SQLite databases.
 - SQLite pragmas and connection policy.
-- Wiring `db-change::ChangeNotifier` into pool creation via `SqlitePoolOptions::after_connect`.
+- Wiring `db-change::ChangeNotifier` into pool creation via
+  `SqlitePoolOptions::after_connect`.
 - Database recreation primitives for upper layers.
 - Connection-scoped CloudSync helpers.
-- `DbPool` as ergonomic `SqlitePool` wrapper.
+- `DbPool` as an ergonomic `SqlitePool` wrapper.
 
 ## Does Not Own
 
@@ -19,7 +22,7 @@ Database substrate layer. Owns `Db`/`DbPool`, SQLite open options, pool lifecycl
 - Schema definitions, migrations, migration SQL.
 - Hook logic itself (owned by `db-change`).
 - Dependency analysis, subscription registries, rerun policy, sink delivery.
-- Desktop/mobile runtime adapters, JS bindings, React hooks.
+- Desktop runtime adapters.
 
 ## Invariants
 

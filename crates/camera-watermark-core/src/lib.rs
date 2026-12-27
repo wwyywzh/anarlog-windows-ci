@@ -29,17 +29,5 @@ pub use switch::{
 pub const PREFS_FILE: &str = "camera-watermark.json";
 
 pub fn helper_executable() -> Option<PathBuf> {
-    if !cfg!(target_os = "macos") {
-        return None;
-    }
-    #[cfg(debug_assertions)]
-    if let Some(path) = std::env::var_os("ANARLOG_CAMERA_HELPER") {
-        return Some(PathBuf::from(path));
-    }
-    let contents = std::env::current_exe()
-        .ok()?
-        .parent()?
-        .parent()?
-        .to_path_buf();
-    Some(contents.join("Helpers/Anarlog Camera.app/Contents/MacOS/anarlog-camera"))
+    None
 }

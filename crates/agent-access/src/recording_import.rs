@@ -72,12 +72,6 @@ fn staging_directory(vault: &Path, database: &Path) -> Result<PathBuf> {
     }
     let database = std::fs::canonicalize(database).map_err(file_error)?;
     let mut hash = Sha256::new();
-    #[cfg(unix)]
-    {
-        use std::os::unix::ffi::OsStrExt;
-        hash.update(database.as_os_str().as_bytes());
-    }
-    #[cfg(windows)]
     {
         use std::os::windows::ffi::OsStrExt;
         for unit in database.as_os_str().encode_wide() {
@@ -214,11 +208,6 @@ pub async fn import_recording(
     let staged = dir.join(format!("{id}.{extension}"));
     let mut options = std::fs::OpenOptions::new();
     options.write(true).create_new(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        options.mode(0o600);
-    }
     let mut output = tokio::fs::File::from_std(options.open(&staged).map_err(file_error)?);
     let copy = tokio::io::copy(&mut { file }, &mut output).await;
     if let Err(error) = copy {
@@ -334,14 +323,6 @@ mod tests {
                 .count(),
             1
         );
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            assert_eq!(
-                std::fs::metadata(&staged).unwrap().permissions().mode() & 0o777,
-                0o600
-            );
-        }
         db.pool().close().await;
     }
 

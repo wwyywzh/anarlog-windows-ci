@@ -103,11 +103,7 @@ fn new_note_saves_a_pending_title_and_opens_while_the_stopped_note_is_summarized
     use_model(&app, model);
     use_local_providers(&app, &stt, &exports);
 
-    app.keys(&[if cfg!(target_os = "macos") {
-        "cmd-n"
-    } else {
-        "ctrl-n"
-    }]);
+    app.keys(&["ctrl-n"]);
     let Route::Session(stopped) = route(&app) else {
         panic!("New note opened no note");
     };
@@ -117,11 +113,7 @@ fn new_note_saves_a_pending_title_and_opens_while_the_stopped_note_is_summarized
     );
     until_transcribed(&app, "Alex Rivera (You)");
     app.press(app.tree().find(Role::Button, "Stop").id);
-    app.keys(&[if cfg!(target_os = "macos") {
-        "cmd-n"
-    } else {
-        "ctrl-n"
-    }]);
+    app.keys(&["ctrl-n"]);
 
     let opened = route(&app);
     assert!(
@@ -170,11 +162,7 @@ fn record_on_home_opens_one_new_note_at_once_and_captures_in_it_when_repeated() 
     let record = app.tree().find(Role::Button, "Record").id;
     app.press(record);
     assert!(matches!(route(&app), Route::Session(_)));
-    app.keys(&[if cfg!(target_os = "macos") {
-        "cmd-n"
-    } else {
-        "ctrl-n"
-    }]);
+    app.keys(&["ctrl-n"]);
     let tree = app.tree();
     assert!(
         tree.try_find(Role::Button, "Stop").is_none(),
@@ -224,11 +212,7 @@ fn new_recording_pressed_twice_while_the_title_saves_records_in_one_new_note() {
     let app = Harness::start();
     use_model(&app, FakeModel::ready());
     use_local_providers(&app, &stt, &exports);
-    let record = if cfg!(target_os = "macos") {
-        "cmd-n"
-    } else {
-        "ctrl-n"
-    };
+    let record = "ctrl-n";
     let first = desktop_runtime::SessionId("s-sync".into());
     app.open(Route::Session(first.clone()));
     app.set_value(
@@ -326,11 +310,7 @@ fn home_hides_record_while_a_capture_runs_and_restores_it_after_stop() {
     let full = bounds(&tree, "Ask anything");
     assert_eq!((full.x0, full.x1), (record.x0, ask.x1));
     let notes = crate::scenarios::note_count(&app);
-    app.keys(&[if cfg!(target_os = "macos") {
-        "cmd-n"
-    } else {
-        "ctrl-n"
-    }]);
+    app.keys(&["ctrl-n"]);
     assert_eq!(crate::scenarios::note_count(&app), notes + 1);
 
     app.open(Route::Home);

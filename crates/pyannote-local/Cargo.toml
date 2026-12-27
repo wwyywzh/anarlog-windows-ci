@@ -5,7 +5,6 @@ edition = "2024"
 
 [features]
 default = []
-coreml = ["anlg-onnx/coreml", "anlg-embedding/coreml"]
 directml = ["anlg-onnx/directml", "anlg-embedding/directml"]
 eval = ["dep:hound", "dep:serde_json", "dep:tracing-subscriber"]
 

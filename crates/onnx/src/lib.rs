@@ -14,20 +14,12 @@ pub use ort;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Accelerator {
-    CoreMl,
     DirectMl,
     Cpu,
 }
 
-const fn select_accelerator(
-    is_apple: bool,
-    is_windows: bool,
-    coreml: bool,
-    directml: bool,
-) -> Accelerator {
-    if coreml && is_apple {
-        Accelerator::CoreMl
-    } else if directml && is_windows {
+const fn select_accelerator(directml: bool) -> Accelerator {
+    if directml {
         Accelerator::DirectMl
     } else {
         Accelerator::Cpu
@@ -35,12 +27,7 @@ const fn select_accelerator(
 }
 
 const fn active_accelerator() -> Accelerator {
-    select_accelerator(
-        cfg!(target_vendor = "apple"),
-        cfg!(target_os = "windows"),
-        cfg!(feature = "coreml"),
-        cfg!(feature = "directml"),
-    )
+    select_accelerator(cfg!(feature = "directml"))
 }
 
 pub fn load_model_from_bytes(bytes: &[u8]) -> Result<Session, Error> {
@@ -92,56 +79,11 @@ fn session_builder() -> Result<SessionBuilder, Error> {
         .with_optimization_level(GraphOptimizationLevel::Level3)?)
 }
 
-#[cfg(all(feature = "coreml", target_vendor = "apple"))]
-static COREML_COMPILE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
-
-#[cfg(all(feature = "coreml", target_vendor = "apple"))]
-fn accelerator_cache_dir() -> std::path::PathBuf {
-    use std::hash::{Hash, Hasher};
-
-    let mut hasher = std::hash::DefaultHasher::new();
-    std::env::current_exe()
-        .map(|path| path.to_string_lossy().into_owned())
-        .unwrap_or_default()
-        .hash(&mut hasher);
-    std::env::temp_dir()
-        .join("anlg-onnx-coreml-cache")
-        .join(format!("{:016x}", hasher.finish()))
-}
-
-#[cfg(all(feature = "coreml", target_vendor = "apple"))]
-fn clear_accelerator_cache() -> bool {
-    let _guard = COREML_COMPILE_LOCK
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner());
-    std::fs::remove_dir_all(accelerator_cache_dir()).is_ok()
-}
-
-#[cfg(not(all(feature = "coreml", target_vendor = "apple")))]
 fn clear_accelerator_cache() -> bool {
     false
 }
 
-#[cfg(all(feature = "coreml", target_vendor = "apple"))]
-fn commit_accelerated(bytes: &[u8]) -> Result<Session, Error> {
-    use ort::execution_providers::{
-        CoreMLExecutionProvider,
-        coreml::{CoreMLComputeUnits, CoreMLModelFormat},
-    };
-
-    let provider = CoreMLExecutionProvider::default()
-        .with_model_format(CoreMLModelFormat::NeuralNetwork)
-        .with_compute_units(CoreMLComputeUnits::CPUAndNeuralEngine)
-        .with_model_cache_dir(accelerator_cache_dir().to_string_lossy());
-    let builder = session_builder()?.with_execution_providers([provider.build()])?;
-
-    let _guard = COREML_COMPILE_LOCK
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner());
-    Ok(builder.commit_from_memory(bytes)?)
-}
-
-#[cfg(all(feature = "directml", target_os = "windows"))]
+#[cfg(feature = "directml")]
 fn commit_accelerated(bytes: &[u8]) -> Result<Session, Error> {
     use ort::execution_providers::DirectMLExecutionProvider;
 
@@ -155,10 +97,7 @@ fn commit_accelerated(bytes: &[u8]) -> Result<Session, Error> {
     Ok(builder.commit_from_memory(bytes)?)
 }
 
-#[cfg(not(any(
-    all(feature = "coreml", target_vendor = "apple"),
-    all(feature = "directml", target_os = "windows"),
-)))]
+#[cfg(not(feature = "directml"))]
 fn commit_accelerated(bytes: &[u8]) -> Result<Session, Error> {
     load_model_from_bytes(bytes)
 }
@@ -254,35 +193,11 @@ mod tests {
     }
 
     #[test]
-    fn directml_only_activates_on_windows_and_coreml_only_on_apple() {
-        assert_eq!(
-            select_accelerator(false, true, false, true),
-            Accelerator::DirectMl
-        );
-        assert_eq!(
-            select_accelerator(false, true, true, true),
-            Accelerator::DirectMl
-        );
-        assert_eq!(
-            select_accelerator(true, false, false, true),
-            Accelerator::Cpu
-        );
-        assert_eq!(
-            select_accelerator(true, false, true, true),
-            Accelerator::CoreMl
-        );
-        assert_eq!(
-            select_accelerator(false, false, true, true),
-            Accelerator::Cpu
-        );
-        assert_eq!(
-            select_accelerator(false, true, false, false),
-            Accelerator::Cpu
-        );
+    fn directml_activates_only_when_enabled() {
+        assert_eq!(select_accelerator(true), Accelerator::DirectMl);
+        assert_eq!(select_accelerator(false), Accelerator::Cpu);
 
-        let expected_active = if cfg!(all(feature = "coreml", target_vendor = "apple")) {
-            Accelerator::CoreMl
-        } else if cfg!(all(feature = "directml", target_os = "windows")) {
+        let expected_active = if cfg!(feature = "directml") {
             Accelerator::DirectMl
         } else {
             Accelerator::Cpu

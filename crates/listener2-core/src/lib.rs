@@ -281,12 +281,7 @@ mod tests {
     fn live_language_support_by_provider_and_model() {
         let cases: &[(&str, &str, &[&str], bool)] = &[
             ("anarlog", "soniqo-parakeet-streaming", &["ko"], false),
-            (
-                "anarlog",
-                "soniqo-parakeet-streaming",
-                &["fr"],
-                cfg!(all(target_os = "macos", target_arch = "aarch64")),
-            ),
+            ("anarlog", "soniqo-parakeet-streaming", &["fr"], false),
             ("anarlog", "cloud", &["ko"], true),
             ("hyprnote", "cloud", &["ko"], true),
         ];

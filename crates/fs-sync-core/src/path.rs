@@ -213,21 +213,4 @@ mod tests {
             matches!(result, Err(crate::Error::Path(message)) if message == "path_outside_base")
         );
     }
-
-    #[cfg(unix)]
-    #[test]
-    fn resolve_path_inside_base_rejects_symlink_escape() {
-        let temp = assert_fs::TempDir::new().unwrap();
-        let base = temp.child("vault");
-        let outside = temp.child("outside");
-        base.create_dir_all().unwrap();
-        outside.create_dir_all().unwrap();
-        std::os::unix::fs::symlink(outside.path(), base.child("link").path()).unwrap();
-
-        let result = resolve_path_inside_base(base.path(), Path::new("link/file.txt"));
-
-        assert!(
-            matches!(result, Err(crate::Error::Path(message)) if message == "path_outside_base")
-        );
-    }
 }

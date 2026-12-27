@@ -1,5 +1,3 @@
-#![cfg(target_os = "windows")]
-
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 

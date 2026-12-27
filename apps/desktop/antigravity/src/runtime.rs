@@ -51,24 +51,11 @@ enum Checked {
 static CHECKED: Mutex<Option<(Key, Checked)>> = Mutex::new(None);
 
 fn executable_name(name: &str) -> String {
-    if cfg!(windows) {
-        format!("{name}.exe")
-    } else {
-        name.to_owned()
-    }
+    format!("{name}.exe")
 }
 
 fn is_executable(path: &Path) -> bool {
-    let Ok(metadata) = std::fs::metadata(path) else {
-        return false;
-    };
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        metadata.is_file() && metadata.permissions().mode() & 0o111 != 0
-    }
-    #[cfg(not(unix))]
-    metadata.is_file()
+    std::fs::metadata(path).is_ok_and(|metadata| metadata.is_file())
 }
 
 pub fn on_path() -> Option<PathBuf> {
@@ -258,13 +245,6 @@ pub(crate) async fn install(
             return Err(Error::Failed(
                 crate::ARCHIVE_INCOMPLETE.replace("{name}", name),
             ));
-        }
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            tokio::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755))
-                .await
-                .map_err(|e| failed(&e))?;
         }
     }
     let candidate = Runtime {

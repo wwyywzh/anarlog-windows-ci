@@ -112,17 +112,11 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "needs Apple Silicon and the downloaded Parakeet model; FAS-425"]
+    #[ignore = "needs the downloaded Parakeet model; FAS-425"]
     fn parakeet_batch_returns_every_window_of_speech() {
         assert_conforms(
             &mut SoniqoEngine::new(anlg_transcribe_soniqo::SoniqoModel::ParakeetBatch),
             0.25,
         );
-    }
-
-    #[test]
-    #[ignore = "needs macOS 26 with Apple Speech's en-US assets installed; FAS-425"]
-    fn apple_speech_returns_every_window_of_speech() {
-        assert_conforms(&mut AppleSpeechEngine::new("en-US"), 0.25);
     }
 }

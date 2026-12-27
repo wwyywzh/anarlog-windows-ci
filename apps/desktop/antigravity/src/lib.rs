@@ -618,12 +618,6 @@ fn prepare_profile(profile: &Path) -> Result<(), Error> {
     let settings = profile.join("antigravity-acp");
     for dir in [profile, settings.as_path()] {
         std::fs::create_dir_all(dir).map_err(failed)?;
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700))
-                .map_err(failed)?;
-        }
     }
     std::fs::write(
         settings.join("settings.json"),

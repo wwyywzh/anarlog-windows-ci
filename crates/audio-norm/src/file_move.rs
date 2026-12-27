@@ -3,11 +3,6 @@ use std::io::ErrorKind;
 use std::path::Path;
 
 fn is_cross_device(err: &std::io::Error) -> bool {
-    #[cfg(unix)]
-    {
-        err.raw_os_error() == Some(18)
-    }
-    #[cfg(not(unix))]
     {
         let _ = err;
         false

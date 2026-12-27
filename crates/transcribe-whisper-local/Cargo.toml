@@ -5,11 +5,9 @@ edition = "2024"
 
 [features]
 default = []
-coreml = ["anlg-whisper-local/coreml"]
 cuda = ["anlg-whisper-local/cuda"]
 hipblas = ["anlg-whisper-local/hipblas"]
 openblas = ["anlg-whisper-local/openblas"]
-metal = ["anlg-whisper-local/metal"]
 vulkan = ["anlg-whisper-local/vulkan"]
 openmp = ["anlg-whisper-local/openmp"]
 [dev-dependencies]

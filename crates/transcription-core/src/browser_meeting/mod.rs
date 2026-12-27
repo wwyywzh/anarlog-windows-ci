@@ -12,8 +12,6 @@ mod route;
 mod start;
 mod transport;
 
-#[cfg(all(test, unix))]
-mod runtime_tests;
 #[cfg(test)]
 mod tests;
 
@@ -45,5 +43,3 @@ pub use start::{
     StartGo, StartHost, StartReply, StartRequest, WINDOW_TIMEOUT,
 };
 pub use transport::{Admission, Closing, ENDPOINT_DIR_NAME, POLL_INTERVAL, serve_connection};
-#[cfg(unix)]
-pub use transport::{Endpoint, serve};

@@ -314,39 +314,6 @@ fn navigation(
         .unwrap();
         settle(cx);
     };
-    #[cfg(all(target_os = "linux", debug_assertions))]
-    {
-        use desktop_gpui::application::DesktopDecorations;
-        use gpui::{Decorations, WindowButtonLayout};
-        open(cx, window, Route::Home);
-        let client = Decorations::Client {
-            tiling: Default::default(),
-        };
-        for (name, decorations, layout) in [
-            ("title-bar-gnome", client, "appmenu:close"),
-            ("title-bar-left", client, "close,minimize,maximize:"),
-            ("title-bar-server", Decorations::Server, "appmenu:close"),
-        ] {
-            cx.update(|cx| {
-                cx.set_global(DesktopDecorations(
-                    decorations,
-                    WindowButtonLayout::parse(layout).unwrap(),
-                ));
-                cx.refresh_windows();
-            });
-            capture(cx, window, out, name);
-        }
-        cx.update(|cx| {
-            cx.set_global(DesktopDecorations(
-                client,
-                WindowButtonLayout::parse("appmenu:close").unwrap(),
-            ))
-        });
-        pointer(cx, window, WINDOW.0 - 20., 20.);
-        capture(cx, window, out, "title-bar-gnome-hover");
-        pointer(cx, window, 600., 30.);
-        cx.update(|cx| cx.remove_global::<DesktopDecorations>());
-    }
     for (name, route) in [
         ("nav-home", Route::Home),
         ("nav-note", Route::Session(SessionId("s-sync".into()))),
@@ -360,12 +327,7 @@ fn navigation(
     open(cx, window, Route::Home);
     pointer(cx, window, 60., 95.);
     capture(cx, window, out, "nav-home-hover");
-    click(
-        cx,
-        window,
-        186.,
-        if cfg!(target_os = "macos") { 23. } else { 58. },
-    );
+    click(cx, window, 186., 58.);
     pointer(cx, window, 600., 30.);
     capture(cx, window, out, "nav-new-folder");
     type_text(cx, window, &["w", "o", "r", "k"]);
@@ -407,13 +369,7 @@ fn sidebar(
     window: WindowHandle<ApplicationView>,
     out: &std::path::Path,
 ) {
-    let toggle = if cfg!(target_os = "macos") {
-        (90., 23.)
-    } else if cfg!(target_os = "windows") {
-        (22., 63.)
-    } else {
-        (22., 23.)
-    };
+    let toggle = (22., 63.);
     let press_toggle = |cx: &mut HeadlessAppContext| {
         click(cx, window, toggle.0, toggle.1);
         cx.update_window(window.into(), |_, window, cx| window.bounds_changed(cx))
@@ -808,7 +764,7 @@ fn settings_pages(
     runtime: &RuntimeHandle,
     out: &std::path::Path,
 ) {
-    let chrome = if cfg!(target_os = "windows") { 40. } else { 0. };
+    let chrome = 40.;
     for page in [
         "app",
         "notifications",

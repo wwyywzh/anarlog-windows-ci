@@ -7,7 +7,6 @@ use tokio::io::{AsyncRead, AsyncReadExt};
 use crate::config::HooksConfig;
 use crate::event::HookEvent;
 
-#[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 const HOOK_TIMEOUT: Duration = Duration::from_secs(5);
@@ -66,7 +65,6 @@ async fn execute_hook(command: &str, args: &[OsString]) -> HookResult {
     }
 
     let mut cmd = tokio::process::Command::new(parts[0]);
-    #[cfg(windows)]
     cmd.creation_flags(CREATE_NO_WINDOW);
 
     if parts.len() > 1 {
@@ -204,49 +202,6 @@ mod tests {
         let result = execute_hook("", &[]).await;
         assert!(!result.success);
         assert_eq!(result.stderr, "empty command");
-    }
-
-    #[tokio::test]
-    #[cfg(unix)]
-    async fn successful_command() {
-        let result = execute_hook("echo hello", &[]).await;
-        assert!(result.success);
-        assert_eq!(result.exit_code, Some(0));
-        assert_eq!(result.stdout.trim(), "hello");
-    }
-
-    #[tokio::test]
-    #[cfg(unix)]
-    async fn failed_command() {
-        let result = execute_hook("false", &[]).await;
-        assert!(!result.success);
-        assert_eq!(result.exit_code, Some(1));
-    }
-
-    #[tokio::test]
-    #[cfg(unix)]
-    async fn with_cli_args() {
-        let args = vec![OsString::from("world")];
-        let result = execute_hook("echo", &args).await;
-        assert!(result.success);
-        assert_eq!(result.stdout.trim(), "world");
-    }
-
-    #[tokio::test]
-    #[cfg(unix)]
-    async fn expands_home_env_var() {
-        let home = std::env::var("HOME").unwrap();
-        let result = execute_hook("echo $HOME", &[]).await;
-        assert!(result.success);
-        assert_eq!(result.stdout.trim(), home);
-    }
-
-    #[tokio::test]
-    #[cfg(unix)]
-    async fn expands_tilde_in_command_path() {
-        let result = execute_hook("~/../../bin/echo tilde_works", &[]).await;
-        assert!(result.success);
-        assert_eq!(result.stdout.trim(), "tilde_works");
     }
 
     #[tokio::test]

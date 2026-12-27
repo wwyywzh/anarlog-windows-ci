@@ -44,10 +44,8 @@ pub trait Vault: Send + Sync {
     fn clear(&self, path: &Path) -> Result<(), String>;
 }
 
-#[cfg(target_os = "windows")]
 pub struct Dpapi;
 
-#[cfg(target_os = "windows")]
 impl Vault for Dpapi {
     fn load(&self, path: &Path) -> Result<SessionMap, String> {
         anlg_storage::windows_auth::load(path).map_err(|error| error.to_string())
@@ -80,13 +78,7 @@ enum Backend {
 
 impl SessionStore {
     pub fn for_platform(paths: AuthPaths, identifier: &str) -> Self {
-        #[cfg(target_os = "linux")]
-        let store = Self::secret_service(paths, SecureStore::keyring(identifier));
-        #[cfg(target_os = "windows")]
         let store = Self::protected(paths, Dpapi);
-        #[cfg(not(any(target_os = "linux", target_os = "windows")))]
-        let store = Self::file(paths.resolve());
-        #[cfg(not(target_os = "linux"))]
         let _ = identifier;
         store
     }
@@ -484,28 +476,6 @@ mod tests {
         store.save(&session("new")).unwrap();
         store.clear().unwrap();
         assert_eq!(keyring.stored(), None);
-        assert!(store.load().is_empty());
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn a_read_only_cli_fallback_never_outlives_a_save_or_sign_out() {
-        use std::os::unix::fs::PermissionsExt;
-        let root = tempfile::tempdir().unwrap();
-        let paths = paths(root.path());
-        let store = SessionStore::secret_service(paths.clone(), Keyring::default());
-        let fallback = cli_fallback_path(&paths.current);
-        let leave_stale_fallback = || {
-            write_json(&fallback, &session("cli"));
-            std::fs::set_permissions(&fallback, std::fs::Permissions::from_mode(0o400)).unwrap();
-        };
-
-        leave_stale_fallback();
-        store.save(&session("new")).unwrap();
-        assert_eq!(store.load(), session("new"));
-
-        leave_stale_fallback();
-        store.clear().unwrap();
         assert!(store.load().is_empty());
     }
 

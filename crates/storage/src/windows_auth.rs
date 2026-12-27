@@ -1,29 +1,23 @@
 use std::path::{Path, PathBuf};
 
-#[cfg(any(target_os = "windows", test))]
 use base64::{Engine as _, engine::general_purpose::STANDARD};
-#[cfg(any(target_os = "windows", test))]
 use std::collections::HashMap;
 
 const FILENAME: &str = "auth.dpapi";
-#[cfg(any(target_os = "windows", test))]
 const FORMAT_PREFIX: &str = "anarlog-auth-dpapi-v1:";
 
 pub fn secure_path(plaintext_path: &Path) -> PathBuf {
     plaintext_path.with_file_name(FILENAME)
 }
 
-#[cfg(target_os = "windows")]
 pub fn load(path: &Path) -> Result<HashMap<String, String>, crate::Error> {
     load_with(path, unprotect)
 }
 
-#[cfg(target_os = "windows")]
 pub fn persist(path: &Path, auth: &HashMap<String, String>) -> Result<(), crate::Error> {
     persist_with(path, auth, protect, unprotect)
 }
 
-#[cfg(target_os = "windows")]
 pub fn clear(path: &Path) -> Result<(), crate::Error> {
     if !path.is_file() {
         return Ok(());
@@ -39,7 +33,6 @@ pub fn clear(path: &Path) -> Result<(), crate::Error> {
     }
 }
 
-#[cfg(any(target_os = "windows", test))]
 fn persist_with(
     path: &Path,
     auth: &HashMap<String, String>,
@@ -76,7 +69,6 @@ fn persist_with(
     Ok(())
 }
 
-#[cfg(any(target_os = "windows", test))]
 fn load_with(
     path: &Path,
     unprotect: impl Fn(&[u8]) -> Result<Vec<u8>, crate::Error>,
@@ -92,7 +84,6 @@ fn load_with(
     Ok(serde_json::from_slice(&plaintext)?)
 }
 
-#[cfg(target_os = "windows")]
 fn protect(data: &[u8]) -> Result<Vec<u8>, crate::Error> {
     use windows::Win32::Security::Cryptography::{
         CRYPT_INTEGER_BLOB, CRYPTPROTECT_UI_FORBIDDEN, CryptProtectData,
@@ -124,7 +115,6 @@ fn protect(data: &[u8]) -> Result<Vec<u8>, crate::Error> {
     Ok(copy_and_free(output, false))
 }
 
-#[cfg(target_os = "windows")]
 fn unprotect(data: &[u8]) -> Result<Vec<u8>, crate::Error> {
     use windows::Win32::Security::Cryptography::{
         CRYPT_INTEGER_BLOB, CRYPTPROTECT_UI_FORBIDDEN, CryptUnprotectData,
@@ -155,7 +145,6 @@ fn unprotect(data: &[u8]) -> Result<Vec<u8>, crate::Error> {
     Ok(copy_and_free(output, true))
 }
 
-#[cfg(target_os = "windows")]
 fn copy_and_free(
     output: windows::Win32::Security::Cryptography::CRYPT_INTEGER_BLOB,
     clear_source: bool,
@@ -184,7 +173,6 @@ fn copy_and_free(
     bytes
 }
 
-#[cfg(target_os = "windows")]
 fn data_protection_error(error: windows::core::Error) -> crate::Error {
     crate::Error::SecureStorage(format!(
         "Windows data protection failed ({:#010X})",
@@ -201,7 +189,6 @@ mod tests {
         Ok(data.iter().map(|byte| byte ^ 0xa5).collect())
     }
 
-    #[cfg(target_os = "windows")]
     #[test]
     fn dpapi_protects_and_round_trips_for_current_user() {
         let plaintext = b"anarlog-windows-dpapi-round-trip";

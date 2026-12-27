@@ -1,22 +1,13 @@
 mod device;
 mod error;
 
-#[cfg(target_os = "windows")]
 pub mod windows;
 
 pub use device::*;
 pub use error::*;
 
 pub fn backend() -> impl AudioDeviceBackend {
-    #[cfg(target_os = "windows")]
-    {
-        windows::WindowsBackend
-    }
-
-    #[cfg(not(target_os = "windows"))]
-    {
-        compile_error!("Unsupported platform for audio-device crate")
-    }
+    { windows::WindowsBackend }
 }
 
 pub fn headphone_only_output() -> Option<AudioDevice> {

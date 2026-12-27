@@ -254,7 +254,7 @@ mod tests {
     }
 
     #[test]
-    fn linux_time_locale_prefers_lc_time_over_lang_and_sys_locale() {
+    fn posix_time_locale_prefers_lc_time_and_falls_back_to_system_locale() {
         let env = |name: &str| match name {
             "LC_TIME" => Some("de_DE.UTF-8".to_owned()),
             "LANG" => Some("en_US.UTF-8".to_owned()),

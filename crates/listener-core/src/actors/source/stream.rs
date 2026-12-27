@@ -66,10 +66,8 @@ fn resolve_capture_settings(
     }
 }
 
-const SWAPS_BLUETOOTH_DEFAULT_MIC: bool = cfg!(target_os = "windows");
-
 pub fn active_mic_device(explicit: Option<String>, audio: &dyn AudioProvider) -> Option<String> {
-    if explicit.is_some() || !SWAPS_BLUETOOTH_DEFAULT_MIC {
+    if explicit.is_some() {
         return explicit;
     }
 
@@ -149,7 +147,6 @@ enum StreamResult {
 }
 
 async fn run_stream_loop(mut ctx: StreamContext, mode: ChannelMode) {
-    #[cfg(not(any(target_os = "macos", target_os = "linux")))]
     if mode == ChannelMode::MicOnly {
         return;
     }

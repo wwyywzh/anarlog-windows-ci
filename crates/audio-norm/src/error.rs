@@ -16,8 +16,6 @@ pub enum Error {
     EmptyInput,
     #[error("audio_import_mp3_encode: {0}")]
     Mp3Encode(String),
-    #[error("audio_import_afconvert_failed: {0}")]
-    AfconvertFailed(String),
     #[error("audio_import_opus_failed: {0}")]
     Opus(String),
 }

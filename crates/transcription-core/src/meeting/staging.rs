@@ -93,10 +93,5 @@ fn capture_dir(root: &Path, capture_id: &str) -> io::Result<PathBuf> {
 fn create_private_dir(path: &Path) -> io::Result<()> {
     let mut builder = fs::DirBuilder::new();
     builder.recursive(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::DirBuilderExt;
-        builder.mode(0o700);
-    }
     builder.create(path)
 }

@@ -7,25 +7,6 @@ pub const PACKAGED_CONFIG_VERSION: u32 = 1;
 pub const DEV_EXTENSION_ID_ENV: &str = "ANARLOG_BROWSER_MEETING_EXTENSION_ID";
 pub const NATIVE_HOST_BINARY_NAME: &str = "char-chrome-native-host";
 
-#[cfg(target_os = "macos")]
-pub const BROWSER_FOLDERS: &[&str] = &[
-    "Google/Chrome",
-    "Google/Chrome Beta",
-    "Google/Chrome Dev",
-    "Google/Chrome Canary",
-    "Chromium",
-    "BraveSoftware/Brave-Browser",
-    "Microsoft Edge",
-    "Arc/User Data",
-];
-#[cfg(target_os = "linux")]
-pub const BROWSER_FOLDERS: &[&str] = &[
-    "google-chrome",
-    "chromium",
-    "BraveSoftware/Brave-Browser",
-    "microsoft-edge",
-];
-#[cfg(not(any(target_os = "macos", target_os = "linux")))]
 pub const BROWSER_FOLDERS: &[&str] = &[];
 
 #[derive(serde::Deserialize)]
@@ -114,11 +95,7 @@ fn resolve_extension_id_with_dev_override(
 }
 
 pub fn browsers_base() -> Option<PathBuf> {
-    if cfg!(target_os = "macos") {
-        dirs::data_dir()
-    } else {
-        dirs::config_dir()
-    }
+    dirs::config_dir()
 }
 
 pub fn endpoint_dir() -> Option<PathBuf> {
@@ -320,30 +297,5 @@ mod tests {
             )
             .is_err()
         );
-    }
-
-    #[cfg(any(target_os = "macos", target_os = "linux"))]
-    #[test]
-    fn host_manifests_go_only_to_installed_browsers_and_come_back_out() {
-        let base = tempfile::tempdir().unwrap();
-        std::fs::create_dir_all(base.path().join(BROWSER_FOLDERS[0])).unwrap();
-        let written = register_host(
-            base.path(),
-            "so.anarlog.dev.browser_meeting",
-            Path::new("/Applications/Anarlog.app/Contents/MacOS/char-chrome-native-host"),
-            ID,
-        )
-        .unwrap();
-        assert_eq!(written.len(), 1);
-        let manifest: serde_json::Value =
-            serde_json::from_slice(&std::fs::read(&written[0]).unwrap()).unwrap();
-        assert_eq!(
-            manifest["allowed_origins"],
-            serde_json::json!([format!("chrome-extension://{ID}/")])
-        );
-        assert!(!base.path().join(BROWSER_FOLDERS[1]).exists());
-
-        unregister_host(base.path(), "so.anarlog.dev.browser_meeting").unwrap();
-        assert!(!written[0].exists());
     }
 }

@@ -191,13 +191,10 @@ impl LocalModel {
     }
 
     pub fn is_available_on_current_platform(&self) -> bool {
-        let is_apple_silicon = cfg!(target_arch = "aarch64") && cfg!(target_os = "macos");
-
         match self {
             LocalModel::Soniqo(model) => model.is_available_on_current_platform(),
             LocalModel::AppleSpeech(model) => model.is_available_on_current_platform(),
-            LocalModel::Whisper(_) => is_apple_silicon,
-            LocalModel::Am(_) => is_apple_silicon,
+            LocalModel::Whisper(_) | LocalModel::Am(_) => false,
             LocalModel::GgufLlm(_) => cfg!(target_arch = "aarch64"),
         }
     }

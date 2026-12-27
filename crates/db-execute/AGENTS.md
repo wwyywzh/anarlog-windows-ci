@@ -13,4 +13,4 @@ Reusable one-shot SQL execution over `db-core::Db`. Transport-agnostic and non-r
 ## Does Not Own
 
 - Subscription state, invalidation, dependency analysis.
-- Desktop/mobile transport adapters.
+- Desktop runtime transport adapters.

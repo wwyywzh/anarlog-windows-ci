@@ -486,48 +486,6 @@ async fn cancel_stops_a_sign_in_whose_agent_never_starts() {
     assert_eq!(result, Err(Error::Cancelled));
 }
 
-#[cfg(unix)]
-#[tokio::test]
-async fn a_stopped_reply_reports_a_conversation_it_couldnt_delete() {
-    use std::os::unix::fs::PermissionsExt;
-
-    let root = tempfile::tempdir().unwrap();
-    let profile = root.path().join("profile");
-    let antigravity = Antigravity::new(root.path().to_owned(), "test");
-    let runtime = fake("fake_agent_holding_the_reply");
-    sign_in(&antigravity, &runtime, &profile).await;
-
-    let stop = CancellationToken::new();
-    let (tx, _rx) = mpsc::unbounded_channel();
-    let reply = antigravity.generate(
-        &runtime,
-        "",
-        "Write meeting notes.",
-        "Transcript: hello",
-        &tx,
-        &stop,
-    );
-    let conversations = profile.join("antigravity-acp").join("conversations");
-    let locked = |mode| {
-        std::fs::set_permissions(&conversations, std::fs::Permissions::from_mode(mode)).unwrap()
-    };
-    let press_stop = async {
-        appears(&profile.join("held.json")).await;
-        locked(0o500);
-        stop.cancel();
-    };
-    let (result, ()) = tokio::time::timeout(std::time::Duration::from_secs(20), async {
-        tokio::join!(reply, press_stop)
-    })
-    .await
-    .unwrap();
-    locked(0o700);
-    assert!(
-        matches!(&result, Err(Error::Failed(message)) if message.contains("Couldn't delete")),
-        "{result:?}"
-    );
-}
-
 async fn appears(path: &Path) {
     while !path.exists() {
         tokio::time::sleep(std::time::Duration::from_millis(20)).await;
@@ -592,11 +550,7 @@ fn leak(value: String) -> &'static str {
     Box::leak(value.into_boxed_str())
 }
 
-const HARNESS: &str = if cfg!(windows) {
-    "localharness_external.exe"
-} else {
-    "localharness_external"
-};
+const HARNESS: &str = "localharness_external.exe";
 
 fn asset(url: String, bytes: &[u8], scenario: &str) -> release::Asset {
     use sha2::Digest;
@@ -611,11 +565,7 @@ fn asset(url: String, bytes: &[u8], scenario: &str) -> release::Asset {
         ),
         bytes: bytes.len() as u64,
         unpacked_bytes: bytes.len() as u64,
-        executable: if cfg!(windows) {
-            "agy_acp_server.exe"
-        } else {
-            "agy_acp_server.par"
-        },
+        executable: "agy_acp_server.exe",
         harness: HARNESS,
         args: Box::leak(
             fake_args(scenario)
@@ -632,11 +582,7 @@ async fn the_download_is_used_only_when_its_size_hash_and_initialize_check_out()
     use wiremock::{Mock, MockServer, ResponseTemplate, matchers::path};
     let root = tempfile::tempdir().unwrap();
     let scratch = tempfile::tempdir().unwrap();
-    let executable = if cfg!(windows) {
-        "agy_acp_server.exe"
-    } else {
-        "agy_acp_server.par"
-    };
+    let executable = "agy_acp_server.exe";
     let bytes = std::fs::read(archive(scratch.path(), executable, HARNESS)).unwrap();
     let server = MockServer::start().await;
     Mock::given(path("/agent.zip"))

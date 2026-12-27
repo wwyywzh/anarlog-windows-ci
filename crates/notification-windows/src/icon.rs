@@ -1,5 +1,3 @@
-#![cfg_attr(not(target_os = "windows"), allow(dead_code))]
-
 use anlg_notification_interface::Notification;
 
 pub(crate) fn expand_home(path: &str) -> String {
@@ -37,7 +35,6 @@ fn parse_default_icon(spec: &str) -> Option<(String, i32)> {
     }
 }
 
-#[cfg(target_os = "windows")]
 mod win {
     use super::expand_home;
     use anlg_notification_interface::{NotificationIcon, NotificationIconAsset};
@@ -437,7 +434,6 @@ mod win {
     }
 }
 
-#[cfg(target_os = "windows")]
 pub(crate) use win::{destroy_icon, load_notification_icon};
 
 #[cfg(test)]

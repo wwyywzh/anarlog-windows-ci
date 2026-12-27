@@ -325,20 +325,7 @@ async fn cloudsync_alter_scope_falls_back_to_plain_when_cloudsync_is_disabled() 
     );
 }
 
-#[cfg(any(
-    all(test, target_os = "macos", target_arch = "aarch64"),
-    all(test, target_os = "macos", target_arch = "x86_64"),
-    all(test, target_os = "linux", target_env = "gnu", target_arch = "aarch64"),
-    all(test, target_os = "linux", target_env = "gnu", target_arch = "x86_64"),
-    all(
-        test,
-        target_os = "linux",
-        target_env = "musl",
-        target_arch = "aarch64"
-    ),
-    all(test, target_os = "linux", target_env = "musl", target_arch = "x86_64"),
-    all(test, target_os = "windows", target_arch = "x86_64"),
-))]
+#[cfg(test)]
 #[tokio::test]
 async fn cloudsync_alter_scope_falls_back_to_plain_for_an_uninitialized_table() {
     let db = Db::connect_memory().await.unwrap();
@@ -362,20 +349,7 @@ async fn cloudsync_alter_scope_falls_back_to_plain_for_an_uninitialized_table() 
     );
 }
 
-#[cfg(any(
-    all(test, target_os = "macos", target_arch = "aarch64"),
-    all(test, target_os = "macos", target_arch = "x86_64"),
-    all(test, target_os = "linux", target_env = "gnu", target_arch = "aarch64"),
-    all(test, target_os = "linux", target_env = "gnu", target_arch = "x86_64"),
-    all(
-        test,
-        target_os = "linux",
-        target_env = "musl",
-        target_arch = "aarch64"
-    ),
-    all(test, target_os = "linux", target_env = "musl", target_arch = "x86_64"),
-    all(test, target_os = "windows", target_arch = "x86_64"),
-))]
+#[cfg(test)]
 #[tokio::test]
 async fn cloudsync_alter_scope_preserves_an_initialized_cloudsync_table() {
     let db = Db::connect_memory().await.unwrap();
@@ -410,20 +384,7 @@ async fn cloudsync_alter_scope_preserves_an_initialized_cloudsync_table() {
     );
 }
 
-#[cfg(any(
-    all(test, target_os = "macos", target_arch = "aarch64"),
-    all(test, target_os = "macos", target_arch = "x86_64"),
-    all(test, target_os = "linux", target_env = "gnu", target_arch = "aarch64"),
-    all(test, target_os = "linux", target_env = "gnu", target_arch = "x86_64"),
-    all(
-        test,
-        target_os = "linux",
-        target_env = "musl",
-        target_arch = "aarch64"
-    ),
-    all(test, target_os = "linux", target_env = "musl", target_arch = "x86_64"),
-    all(test, target_os = "windows", target_arch = "x86_64"),
-))]
+#[cfg(test)]
 #[tokio::test]
 async fn failed_cloudsync_alter_leaves_no_partial_schema_and_can_be_retried() {
     let db = Db::connect_memory().await.unwrap();
@@ -481,20 +442,7 @@ async fn failed_cloudsync_alter_leaves_no_partial_schema_and_can_be_retried() {
     );
 }
 
-#[cfg(any(
-    all(test, target_os = "macos", target_arch = "aarch64"),
-    all(test, target_os = "macos", target_arch = "x86_64"),
-    all(test, target_os = "linux", target_env = "gnu", target_arch = "aarch64"),
-    all(test, target_os = "linux", target_env = "gnu", target_arch = "x86_64"),
-    all(
-        test,
-        target_os = "linux",
-        target_env = "musl",
-        target_arch = "aarch64"
-    ),
-    all(test, target_os = "linux", target_env = "musl", target_arch = "x86_64"),
-    all(test, target_os = "windows", target_arch = "x86_64"),
-))]
+#[cfg(test)]
 #[tokio::test]
 async fn failed_no_transaction_cloudsync_alter_aborts_window_and_allows_retry() {
     let db = Db::connect_memory().await.unwrap();
@@ -562,20 +510,7 @@ async fn failed_no_transaction_cloudsync_alter_aborts_window_and_allows_retry() 
     );
 }
 
-#[cfg(any(
-    all(test, target_os = "macos", target_arch = "aarch64"),
-    all(test, target_os = "macos", target_arch = "x86_64"),
-    all(test, target_os = "linux", target_env = "gnu", target_arch = "aarch64"),
-    all(test, target_os = "linux", target_env = "gnu", target_arch = "x86_64"),
-    all(
-        test,
-        target_os = "linux",
-        target_env = "musl",
-        target_arch = "aarch64"
-    ),
-    all(test, target_os = "linux", target_env = "musl", target_arch = "x86_64"),
-    all(test, target_os = "windows", target_arch = "x86_64"),
-))]
+#[cfg(test)]
 #[tokio::test]
 async fn torn_no_transaction_cloudsync_alter_surfaces_abort_failure() {
     let db = Db::connect_memory().await.unwrap();
@@ -610,20 +545,7 @@ async fn torn_no_transaction_cloudsync_alter_surfaces_abort_failure() {
     ));
 }
 
-#[cfg(any(
-    all(test, target_os = "macos", target_arch = "aarch64"),
-    all(test, target_os = "macos", target_arch = "x86_64"),
-    all(test, target_os = "linux", target_env = "gnu", target_arch = "aarch64"),
-    all(test, target_os = "linux", target_env = "gnu", target_arch = "x86_64"),
-    all(
-        test,
-        target_os = "linux",
-        target_env = "musl",
-        target_arch = "aarch64"
-    ),
-    all(test, target_os = "linux", target_env = "musl", target_arch = "x86_64"),
-    all(test, target_os = "windows", target_arch = "x86_64"),
-))]
+#[cfg(test)]
 #[tokio::test]
 async fn successful_no_transaction_cloudsync_alter_completes_claim_and_rerun_skips_it() {
     let db = Db::connect_memory().await.unwrap();

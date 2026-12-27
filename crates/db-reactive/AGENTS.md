@@ -9,7 +9,7 @@
 
 - Pool creation, SQLite hook installation, and open policy belong in `db-core` / `db-change`.
 - One-shot SQL execution belongs in `db-execute`.
-- Desktop runtime watchers, UniFFI listeners, and React hooks belong in transport or app layers.
+- Desktop runtime watchers belong in `apps/desktop/runtime`.
 
 ## Hard Rules
 

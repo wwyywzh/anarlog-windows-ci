@@ -7,8 +7,7 @@ static USAGE_DATA_SHARED: AtomicBool = AtomicBool::new(false);
 static FIRST_PARTY_API: RwLock<Option<url::Origin>> = RwLock::new(None);
 
 pub fn os_version() -> String {
-    let distro = cfg!(target_os = "linux").then(System::distribution_id);
-    format_os_version(distro.as_deref(), System::os_version().as_deref())
+    normalize_os_token(System::os_version().as_deref()).unwrap_or_else(|| "unknown".to_string())
 }
 
 pub fn cpu_brand() -> String {
@@ -36,19 +35,6 @@ fn normalize_os_token(raw: Option<&str>) -> Option<String> {
         .collect::<Vec<_>>()
         .join(".");
     (!normalized.is_empty()).then_some(normalized)
-}
-
-fn format_os_version(distro: Option<&str>, version: Option<&str>) -> String {
-    let distro = normalize_os_token(distro)
-        .map(|value| value.to_ascii_lowercase())
-        .filter(|value| !matches!(value.as_str(), "linux" | "unknown"));
-    let version = normalize_os_token(version);
-    match (distro, version) {
-        (Some(distro), Some(version)) => format!("{distro}-{version}"),
-        (Some(distro), None) => distro,
-        (None, Some(version)) => version,
-        (None, None) => "unknown".to_string(),
-    }
 }
 
 pub fn fingerprint() -> String {
@@ -116,14 +102,11 @@ mod tests {
 
     #[test]
     fn os_version_normalizes_platform_strings_without_spaces() {
-        assert_eq!(format_os_version(None, Some("15.4.1")), "15.4.1");
-        assert_eq!(format_os_version(None, Some("11 (26100)")), "11.26100");
         assert_eq!(
-            format_os_version(Some("ubuntu"), Some("24.04")),
-            "ubuntu-24.04"
+            normalize_os_token(Some("11 (26100)")).as_deref(),
+            Some("11.26100")
         );
-        assert_eq!(format_os_version(Some("arch"), None), "arch");
-        assert_eq!(format_os_version(None, None), "unknown");
+        assert_eq!(normalize_os_token(Some("  ")), None);
         assert!(!os_version().contains(char::is_whitespace));
     }
 

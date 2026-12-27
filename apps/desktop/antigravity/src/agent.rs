@@ -98,27 +98,17 @@ pub struct Agent {
     reason = "the one place the agent process is created"
 )]
 fn command(runtime: &Runtime) -> tokio::process::Command {
-    #[cfg_attr(not(windows), expect(unused_mut))]
     let mut command = tokio::process::Command::new(&runtime.program);
-    #[cfg(windows)]
     command.creation_flags(0x0800_0000);
     command
 }
 
 pub fn browser_command() -> String {
-    if cfg!(windows) {
-        let root = std::env::var("SystemRoot").unwrap_or_else(|_| "C:\\Windows".into());
-        format!(
-            "{}/System32/WindowsPowerShell/v1.0/powershell.exe -NoProfile -NonInteractive -Command exit 0 # %s",
-            root.replace('\\', "/")
-        )
-    } else {
-        ["/usr/bin/true", "/bin/true"]
-            .into_iter()
-            .find(|path| Path::new(path).is_file())
-            .unwrap_or("true")
-            .into()
-    }
+    let root = std::env::var("SystemRoot").unwrap_or_else(|_| "C:\\Windows".into());
+    format!(
+        "{}/System32/WindowsPowerShell/v1.0/powershell.exe -NoProfile -NonInteractive -Command exit 0 # %s",
+        root.replace('\\', "/")
+    )
 }
 
 impl Agent {

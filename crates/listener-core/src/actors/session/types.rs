@@ -207,12 +207,6 @@ mod tests {
 
     #[test]
     fn effective_transcription_mode_by_provider_and_model() {
-        let soniqo_loopback_expected = if cfg!(all(target_os = "macos", target_arch = "aarch64")) {
-            TranscriptionMode::Live
-        } else {
-            TranscriptionMode::Batch
-        };
-
         for (base_url, model, mode, languages, expected, label) in [
             (
                 anlg_transcribe_soniqo::LOCAL_BASE_URL,
@@ -235,7 +229,7 @@ mod tests {
                 "soniqo-parakeet-streaming",
                 TranscriptionMode::Live,
                 vec![],
-                soniqo_loopback_expected,
+                TranscriptionMode::Batch,
                 "soniqo loopback base url",
             ),
             (

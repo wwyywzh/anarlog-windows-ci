@@ -247,11 +247,6 @@ pub fn seal_delete_guard(
     };
     let mut options = std::fs::OpenOptions::new();
     options.create_new(true).write(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        options.mode(0o600);
-    }
     let mut destination = options.open(guard_path)?;
     let guard = DeleteGuardFileGuard::new(guard_path.to_path_buf());
     let metadata = match key.seal_attachment_blob(context, &mut source, &mut destination, expected)
@@ -451,11 +446,6 @@ pub async fn create_delete_guard_root(path: &Path) -> Result<()> {
     let metadata = tokio::fs::symlink_metadata(path).await?;
     if !metadata.file_type().is_dir() || metadata.file_type().is_symlink() {
         return Err(Error::CacheUnavailable);
-    }
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        tokio::fs::set_permissions(path, std::fs::Permissions::from_mode(0o700)).await?;
     }
     Ok(())
 }

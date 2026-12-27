@@ -142,9 +142,7 @@ impl AudioDevice {
 
 #[cfg(test)]
 mod tests {
-    use super::{
-        name_suggests_microphone, name_suggests_non_microphone, name_suggests_speaker,
-    };
+    use super::{name_suggests_microphone, name_suggests_non_microphone, name_suggests_speaker};
 
     #[test]
     fn loopbacks_and_jacks_are_not_microphones() {
@@ -196,5 +194,4 @@ mod tests {
             assert!(!name_suggests_speaker(name), "{name}");
         }
     }
-
 }

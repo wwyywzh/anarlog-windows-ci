@@ -252,11 +252,6 @@ impl CameraWatermark {
     }
 
     pub fn open_extension_settings(&self) -> crate::Result<()> {
-        #[cfg(target_os = "macos")]
-        std::process::Command::new("/usr/bin/open")
-            .arg(LOGIN_ITEMS_AND_EXTENSIONS)
-            .spawn()?;
-        #[cfg(not(target_os = "macos"))]
         let _ = LOGIN_ITEMS_AND_EXTENSIONS;
         Ok(())
     }

@@ -8349,7 +8349,7 @@ async fn local_models_resolve_without_a_desktop_keyring() {
     services.secret = Arc::new(|_, _| {
         Box::pin(async {
             Err(super::model::failure(
-                "Linux Secret Service is unavailable. Start your desktop keyring service, then try again.",
+                "Windows Credential Manager is unavailable. Unlock it, then try again.",
             ))
         })
     });
@@ -8387,7 +8387,11 @@ async fn local_models_resolve_without_a_desktop_keyring() {
             .await
             .err()
             .unwrap();
-        assert!(error.to_string().contains("Secret Service is unavailable"));
+        assert!(
+            error
+                .to_string()
+                .contains("Credential Manager is unavailable")
+        );
     }
 }
 
