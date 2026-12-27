@@ -72,11 +72,16 @@ fn decode_to_mp3_file(
     path: &Path,
     tmp_path: &Path,
     max_duration: Option<Duration>,
-    on_progress: Option<impl FnMut(f64)>,
+    mut on_progress: Option<impl FnMut(f64)>,
 ) -> Result<()> {
     let file = File::create(tmp_path)?;
     let writer = BufWriter::new(file);
-    let bytes_written = decode_with_rodio(path, max_duration, writer, on_progress)?;
+    let bytes_written = decode_with_rodio(
+        path,
+        max_duration,
+        writer,
+        on_progress.as_mut().map(|p| p as &mut dyn FnMut(f64)),
+    )?;
     if bytes_written == 0 {
         let _ = std::fs::remove_file(tmp_path);
         return Err(Error::EmptyInput);
