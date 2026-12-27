@@ -3,7 +3,7 @@ use gpui::{Context, Window};
 use super::ApplicationView;
 use crate::{
     contracts::{MeetingIntent, ProductRoute},
-    meeting::automation::{Observed, Request},
+    meeting::automation::Request,
     workspace::navigation::Route,
 };
 
@@ -63,16 +63,6 @@ impl ApplicationView {
                 let sessions = vec![session.clone()];
                 self.open_meeting(MeetingIntent::Stop { sessions }, window, cx);
             }
-        }
-    }
-
-    pub(super) fn meeting_observed(&mut self, observed: &Observed, cx: &mut Context<Self>) {
-        match observed {
-            Observed::Sleep(true) => self.cancel_recording_reminder(cx),
-            Observed::MicDetected { .. }
-            | Observed::MicStopped(_)
-            | Observed::Notification { .. }
-            | Observed::Sleep(false) => {}
         }
     }
 }

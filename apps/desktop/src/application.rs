@@ -268,9 +268,6 @@ impl ApplicationView {
                     this.automation_request(request, window, cx)
                 },
             ),
-            cx.subscribe(&automation, |this, _, observed, cx| {
-                this.meeting_observed(observed, cx)
-            }),
             cx.observe(&automation, |this, _, cx| this.sync_recording_reminder(cx)),
             cx.observe_global::<lock::AppLock>(|this, cx| this.sync_recording_reminder(cx)),
             cx.observe_global::<crate::platform::context_menu::NativeMenu>(|this, cx| {
