@@ -1202,7 +1202,7 @@ fn windows_altgr_text_is_typed_instead_of_running_ctrl_shortcuts(cx: &mut TestAp
         let end = model.document.edge_caret(true);
         model.select(super::model::Selection::caret(end));
     });
-    let mut altgr = Modifiers {
+    let altgr = Modifiers {
         alt: true,
         control: true,
         ..Modifiers::none()

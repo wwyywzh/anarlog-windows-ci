@@ -948,23 +948,24 @@ impl PreferencesView {
             )
         };
         let section = |title, group| div().child(section_title(title).mb_4()).child(group);
-        let mut recording = Vec::new();
-        recording.push(self.grouped_switch_row(
-            "auto_start_open_note",
-            i18n::t_resolved("Record calls automatically in new notes", cx),
-            Some(countdown_detail),
-            self.flag("auto_start_open_note") || (reminders && automatic),
-            &colors,
-            cx,
-        ));
-        recording.push(self.grouped_switch_row(
-            "floating_bar_enabled",
-            i18n::t_resolved("Show the floating recording bar", cx),
-            None,
-            true,
-            &colors,
-            cx,
-        ));
+        let recording = vec![
+            self.grouped_switch_row(
+                "auto_start_open_note",
+                i18n::t_resolved("Record calls automatically in new notes", cx),
+                Some(countdown_detail),
+                self.flag("auto_start_open_note") || (reminders && automatic),
+                &colors,
+                cx,
+            ),
+            self.grouped_switch_row(
+                "floating_bar_enabled",
+                i18n::t_resolved("Show the floating recording bar", cx),
+                None,
+                true,
+                &colors,
+                cx,
+            ),
+        ];
         let memos = vec![self.grouped_switch_row(
             "capture_shared_screens",
             i18n::t_resolved("Save shared screens to Memos", cx),
