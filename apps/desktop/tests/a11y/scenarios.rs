@@ -1326,8 +1326,8 @@ fn sidebar_names_its_controls_and_lists_the_timeline() {
         "{}",
         timeline.outline()
     );
-    timeline.find(Role::Heading, "Today");
-    assert!(timeline.try_find(Role::Heading, "Past notes").is_none());
+    tree.find(Role::Heading, "Today");
+    assert!(tree.try_find(Role::Heading, "Past notes").is_none());
 
     let row = rows
         .iter()
@@ -2146,6 +2146,7 @@ fn the_navigation_keeps_folders_and_settings_and_the_other_pages_open_elsewhere(
         .expect("a laid-out Ask bar");
     app.click(gpui::point(gpui::px(bar.x0 as f32 + 40.), center(bar).y));
     app.tree().find(Role::Complementary, "Chat");
+    app.press(app.tree().find(Role::Button, "Open in right panel").id);
     app.press(app.tree().find(Role::Button, "Close chat").id);
     show_sidebar(&app);
 
@@ -2364,8 +2365,15 @@ fn note_actions_stay_in_the_home_row_and_out_of_docked_chat() {
             );
         }
         assert!(more.x1 <= width as f64);
-        assert!(tree.try_find(Role::Button, "Minimize").is_none());
-        assert!(home.y0 < 32.);
+        let strip = bounds(Role::Button, "File").y1;
+        let title = f64::from(f32::from(
+            app.app
+                .update(|cx| desktop_gpui::zoom::title_bar_height(cx)),
+        ));
+        assert!(
+            home.y0 >= strip && home.y1 <= strip + title + 4.,
+            "{home:?} in the workspace title row below {strip}"
+        );
         if width >= 820. {
             let chat = bounds(Role::Complementary, "Chat");
             assert!(more.x1 <= chat.x0);
@@ -3478,7 +3486,7 @@ fn korean_localization_smoke_updates_settings_ui_menus_and_accesskit_language() 
         Some("ko")
     );
     assert_eq!(
-        tree.find(Role::Switch, "Record scheduled meetings automatically")
+        tree.find(Role::Switch, "Show the floating recording bar")
             .effective_language(),
         Some("en")
     );
